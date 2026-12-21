@@ -63,3 +63,4 @@ and exits with code 4; live mode is planned for v0.2. Not investment advice.
   every doc ends with the same notice: not investment advice, and you are
   responsible for your venue's terms and your local rules.
 - Install docs no longer say the repository is private.
+- Install docs no longer say the `shadowdesk@esploro-group` plugin is waiting to be listed.

@@ -52,7 +52,7 @@ desk, or start it in a folder that has `desk/config.yaml`.
 
 | Client | One line | Config file | Checked against |
 |---|---|---|---|
-| Claude Code (plugin) | `/plugin marketplace add esploro-group/.github` then `/plugin install shadowdesk@esploro-group` (once listed); or `/plugin marketplace add esploro-group/shadowdesk` then `/plugin install shadowdesk@shadowdesk` | plugin | Claude Code docs |
+| Claude Code (plugin) | `/plugin marketplace add esploro-group/.github` then `/plugin install shadowdesk@esploro-group`; or `/plugin marketplace add esploro-group/shadowdesk` then `/plugin install shadowdesk@shadowdesk` | plugin | Claude Code docs |
 | Claude Code (MCP) | `claude mcp add --scope user shadowdesk -- uvx --from git+https://github.com/esploro-group/shadowdesk shadowdesk mcp` | `.mcp.json` (project) | Claude Code docs |
 | Codex | `codex mcp add shadowdesk -- uvx --from git+https://github.com/esploro-group/shadowdesk shadowdesk mcp` | `~/.codex/config.toml` | Codex MCP docs |
 | Gemini CLI | `gemini mcp add -s user shadowdesk uvx -- --from git+https://github.com/esploro-group/shadowdesk shadowdesk mcp` | `~/.gemini/settings.json` | Gemini CLI docs |

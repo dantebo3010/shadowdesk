@@ -62,7 +62,7 @@ Esploro Group already publishes 15 open projects. This page explains, for each o
 - **Useful later:**
   - **regllm**, to turn shadowdesk's own decision history into test data for a compliance model;
   - **governed-by-design**, to map shadowdesk's controls onto book chapters;
-  - **the three awesome lists**, where shadowdesk can be listed once public.
+  - **the three awesome lists**, where shadowdesk can now be listed.
 - **Not useful today: eventindex.** It has no real event calendar yet, only demo data.
 
 Nothing here is investment advice.
@@ -111,7 +111,7 @@ flowchart LR
   SD -. "journal decisions as eval records" .-> RLLM
   LEX --> RLLM
   GBD -. "control chapters cited by id" .-> SD
-  SD -. "listing once public" .-> AW
+  SD -. "listing" .-> AW
 ```
 
 A solid arrow means it works today with what exists upstream. A dotted arrow means it needs upstream work first, or works only as a shared format or design pattern.
@@ -716,7 +716,7 @@ Integration rules (`notes/contributing-paths.md`):
 
 `notes/lean-for-finance.md` sets honesty rules that shadowdesk should follow if it ever proves gate properties in Lean. For example: "the mandate limit is never exceeded" is a claim about the model, not about the running code.
 
-**Modes.** None. **Integration surface.** None. **Stores.** Nothing. **Gaps.** None to file. After launch, add shadowdesk to the profile table and to `notes/ai-in-finance.md`.
+**Modes.** None. **Integration surface.** None. **Stores.** Nothing. **Gaps.** None to file. Now that shadowdesk is public, add it to the profile table and to `notes/ai-in-finance.md`.
 
 ### awesome-ai-governance-finance
 
