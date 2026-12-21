@@ -40,6 +40,19 @@ def _ms_to_ts(ms: int | float) -> str:
 _BACKOFF_ERRORS = {"RateLimitExceeded", "DDoSProtection"}
 
 
+RATE_FRACTION = 0.8
+
+
+def venue_stop_reason(exchange_id: str, exc: BaseException) -> str | None:
+    """Per-venue rules that end the session (docs/venue-terms.md, section 18)."""
+    text = str(exc)
+    if exchange_id == "deribit" and "10028" in text:
+        return "Deribit error 10028 (too many requests): the session is over; start a new one later"
+    if exchange_id == "bybit" and (" 403" in text or text.startswith("403")):
+        return "Bybit returned 403: pause at least 10 minutes before running again"
+    return None
+
+
 def _is_backoff(exc: BaseException) -> bool:
     names = {c.__name__ for c in type(exc).__mro__}
     text = str(exc)
@@ -114,6 +127,11 @@ class CcxtMarketData:
         if cls is None:
             raise ValueError(f"ccxt has no exchange called {exchange_id!r}")
         self._exchange = cls(params)
+        # Fail closed at 80% of the venue's published limit: ccxt's rateLimit is
+        # the minimum gap between calls in ms, so stretch it by 1 / 0.8.
+        base = float(getattr(self._exchange, "rateLimit", 0) or 0)
+        if base:
+            self._exchange.rateLimit = base / RATE_FRACTION
 
     def _call(self, method: str, *args: Any, **kwargs: Any) -> Any:
         if self.stopped:
@@ -121,6 +139,10 @@ class CcxtMarketData:
         try:
             return getattr(self._exchange, method)(*args, **kwargs)
         except Exception as exc:
+            special = venue_stop_reason(self.exchange_id, exc)
+            if special:
+                self.stopped = special
+                raise SourceBackoff(special) from exc
             if _is_backoff(exc):
                 self.stopped = (
                     f"{self.exchange_id} asked us to slow down or blocked us "

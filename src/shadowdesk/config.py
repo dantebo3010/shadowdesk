@@ -79,6 +79,11 @@ class DeskConfig:
     def default_run_dir(self, mode: str) -> Path:
         return Path.cwd() / "runs" / f"{self.name}-{mode}"
 
+    @property
+    def country(self) -> str | None:
+        c = (self.raw.get("desk") or {}).get("country")
+        return str(c).upper() if c else None
+
     def desk_journal_path(self) -> Path:
         """Desk-level journal (reviews, promotions, knowledge writes)."""
         return Path.cwd() / "runs" / f"{self.desk_name or self.name}-desk" / "journal.jsonl"

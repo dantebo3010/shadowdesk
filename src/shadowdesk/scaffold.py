@@ -228,6 +228,13 @@ options_risk:
   # Skip options whose spread is over 25% of mid or with open interest under 100.
   max_spread_pct: 0.25
   min_open_interest: 100
+  # The options approval level your broker gave you: 1 covered calls and
+  # cash-secured puts, 2 adds buying calls and puts, 3 adds spreads. The gate
+  # never allows more than this. Set it to your real level.
+  broker_options_level: 3
+  # Size by contract value (strike x lot), not lot count. One NIFTY lot is
+  # worth roughly 15-20 lakh rupees, about 20,000 USD.
+  max_contract_value: 25000
 """
 
 TEAM_YAML = """\

@@ -165,6 +165,15 @@ class IbkrMarketData:
             raise ValueError(f"IB gave no price for {symbol} (market data subscription?)")
         return float(price)
 
+    def order_data_readable(self) -> bool:
+        """True if open-order data comes back. That suggests TWS's Read-Only API
+        setting is off; shadowdesk warns at start-up. Never places or changes orders."""
+        try:
+            self._ib.reqAllOpenOrders()
+        except Exception:
+            return False
+        return True
+
     def managed_accounts(self) -> list[str]:
         return list(self._ib.managedAccounts())
 

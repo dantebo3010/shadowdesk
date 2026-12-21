@@ -52,7 +52,10 @@ from shadowdesk.runtime import (
     build_proofs,
     build_signoff,
     citations,
+    terms_records,
+    venue_lock,
 )
+from shadowdesk.terms import venue_key
 
 PROMOTION_STAGES = {"paper": ("paper", "live"), "live": ("live",)}
 
@@ -189,6 +192,7 @@ class ShadowDesk:
             proofs=build_proofs(cfg, run_dir),
             oms=self.oms,
             citations=cites,
+            venue_lock=venue_lock(cfg, getattr(feed, "capabilities", None), execution),
         )
 
     # -------------------------------------------------------------- helpers
@@ -258,7 +262,12 @@ class ShadowDesk:
                 "risk_sha256": self.cfg.risk_digest(),
                 "risk": self.cfg.risk.to_dict(),
                 "costs": self.cfg.costs.to_dict(),
-                "data": {"source": self.feed.name, "synthetic": synthetic},
+                "data": {
+                    "source": self.feed.name,
+                    "synthetic": synthetic,
+                    "venue": venue_key(str(self.cfg.data.get("source", "")), self.cfg.data),
+                },
+                "terms_acknowledged": terms_records(self.cfg),
                 "execution": (
                     self.oms.execution.capabilities.to_dict() if self.oms.execution else None
                 ),

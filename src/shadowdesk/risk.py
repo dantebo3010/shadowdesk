@@ -75,6 +75,9 @@ class Reason(StrEnum):
     EXPIRY_DAY = "EXPIRY_DAY"
     ILLIQUID_OPTION = "ILLIQUID_OPTION"
     NO_QUOTE = "NO_QUOTE"
+    OPTIONS_LEVEL = "OPTIONS_LEVEL"
+    CONTRACT_VALUE_LIMIT = "CONTRACT_VALUE_LIMIT"
+    DATA_VENUE_MISMATCH = "DATA_VENUE_MISMATCH"
 
 
 REASON_TEXT: dict[Reason, str] = {
@@ -113,6 +116,9 @@ REASON_TEXT: dict[Reason, str] = {
     Reason.EXPIRY_DAY: "No new option positions on expiry day.",
     Reason.ILLIQUID_OPTION: "The option's spread is too wide or its open interest too low.",
     Reason.NO_QUOTE: "There is no usable quote for a leg.",
+    Reason.OPTIONS_LEVEL: "The structure needs a higher broker options approval level.",
+    Reason.CONTRACT_VALUE_LIMIT: "The contracts' underlying value is over the limit.",
+    Reason.DATA_VENUE_MISMATCH: ("The data venue's terms require orders to go to the same venue."),
 }
 
 #: Orders per second that no config can exceed. India's retail algo rules

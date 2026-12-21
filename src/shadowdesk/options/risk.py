@@ -4,6 +4,13 @@ Checks, in order (the first failing check decides):
 
 1. ``SYMBOL_NOT_ALLOWED``: the underlying is not on the allowlist.
 2. ``NO_QUOTE``: a leg has no two-sided quote.
+   ``OPTIONS_LEVEL``: the structure needs a higher level than
+   ``broker_options_level`` (1 covered calls and cash-secured puts; 2 adds
+   long calls and puts; 3 adds spreads; 4 uncovered shorts). Set it to the
+   level your broker approved; shadowdesk never exceeds it.
+   ``CONTRACT_VALUE_LIMIT``: the underlying value of the largest leg
+   (strike x multiplier x contracts, base currency) is over
+   ``max_contract_value``. Sizing uses contract value, not lot count.
 3. ``EXPIRY_DAY``: a leg expires today (new positions are off on expiry day by default).
 4. ``MIN_DAYS_TO_EXPIRY``: a leg expires sooner than ``min_days_to_expiry``.
 5. ``ILLIQUID_OPTION``: a leg's bid/ask spread is wider than ``max_spread_pct`` of
@@ -44,6 +51,8 @@ class OptionsRiskConfig:
     no_new_positions_on_expiry_day: bool = True
     max_spread_pct: float = 0.25
     min_open_interest: float = 100.0
+    broker_options_level: int = 3
+    max_contract_value: float = 25_000.0
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any] | None) -> OptionsRiskConfig:
@@ -160,6 +169,19 @@ def naked_shorts(s: Structure) -> list[str]:
     return out
 
 
+def options_level(s: Structure) -> int:
+    """Approval level a structure needs (FINRA-style levels as brokers use them)."""
+    longs = any(lg.quantity > 0 for lg in s.legs)
+    shorts = any(lg.quantity < 0 for lg in s.legs)
+    if shorts and naked_shorts(s):
+        return 4
+    if longs and shorts:
+        return 3
+    if longs:
+        return 2
+    return 1
+
+
 def check_structure(
     cfg: OptionsRiskConfig,
     s: Structure,
@@ -180,6 +202,20 @@ def check_structure(
         q = quotes.get(lg.contract.symbol)
         if q is None or q.ask <= 0 or q.bid < 0:
             return no(Reason.NO_QUOTE, f"no quote for {lg.contract.symbol}")
+    level = options_level(s)
+    if level > cfg.broker_options_level:
+        return no(
+            Reason.OPTIONS_LEVEL,
+            f"{s.name} needs options level {level}; broker level is {cfg.broker_options_level}",
+        )
+    value = max(
+        abs(lg.quantity) * lg.contract.multiplier * lg.contract.strike * fx for lg in s.legs
+    )
+    if value > cfg.max_contract_value:
+        return no(
+            Reason.CONTRACT_VALUE_LIMIT,
+            f"contract value {value:,.0f} > {cfg.max_contract_value:,.0f}",
+        )
     dtes = [lg.contract.days_to_expiry(today) for lg in s.legs]
     if cfg.no_new_positions_on_expiry_day and min(dtes) <= 0:
         return no(Reason.EXPIRY_DAY, "a leg expires today")

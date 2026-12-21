@@ -37,6 +37,9 @@ def is_paper_account(account: str) -> bool:
     return account.upper().startswith(PAPER_PREFIX)
 
 
+PAPER_PORTS = (7497, 4002)
+
+
 class IbkrPaperExecution:
     capabilities = ExecutionCapabilities(
         "ibkr",
@@ -60,6 +63,11 @@ class IbkrPaperExecution:
             raise NotPaperEndpoint(f"{account!r} is not an IB paper account (ids start DU)")
         self.account = account
         self.contracts_cfg = contracts or {}
+        if ib is None and port not in PAPER_PORTS:
+            raise NotPaperEndpoint(
+                f"port {port} is not an IB paper port {PAPER_PORTS} (TWS paper 7497, "
+                "IB Gateway paper 4002)"
+            )
         if ib is None:
             try:
                 from ib_async import IB, Contract, LimitOrder, MarketOrder

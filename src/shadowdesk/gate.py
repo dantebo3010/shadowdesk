@@ -107,6 +107,7 @@ class DeskGate:
         oms: OrderManager | None = None,
         run_key: str = "",
         citations: list[dict[str, Any]] | None = None,
+        venue_lock: str | None = None,
     ) -> None:
         if mode is Mode.LIVE:
             from shadowdesk.execution.base import LIVE_NOT_AVAILABLE, LiveModeNotAvailable
@@ -123,6 +124,9 @@ class DeskGate:
         self.oms = oms or OrderManager(journal, mode)
         self.run_key = run_key or cfg.digest()[:16]
         self.citations = list(citations or [])
+        # Set when the data venue's terms require orders on the same venue and
+        # the execution venue differs: every order is then rejected.
+        self.venue_lock = venue_lock
         if mode is Mode.PAPER and self.oms.execution is None:
             raise RuntimeError("paper mode needs an execution adapter")
 
@@ -211,6 +215,15 @@ class DeskGate:
             # The desk paces orders at the OPS cap, as a real sender must, so a
             # batch is spread over time; the risk gate's rate check is the backstop.
             send_at = now + timedelta(seconds=i / self.cfg.risk.max_orders_per_second)
+            if self.venue_lock:
+                self._decide(
+                    OrderOutcome(
+                        ref, original, "reject", "DATA_VENUE_MISMATCH", self.venue_lock, 0.0, None
+                    ),
+                    now,
+                    outcomes,
+                )
+                continue
             book = state.view(prices, fx)
             adjusted, early, notes = self._event_overlay(order, book, now)
             if early is not None:

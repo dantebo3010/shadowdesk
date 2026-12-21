@@ -30,6 +30,13 @@ from shadowdesk.integrations.regulog import ProofRecorder
 from shadowdesk.knowledge import KnowledgeBase
 from shadowdesk.models import Mode
 from shadowdesk.secrets import SecretStore
+from shadowdesk.terms import (
+    TermsNotAcknowledged,
+    acknowledgement,
+    check_residency,
+    check_terms,
+    venue_key,
+)
 from shadowdesk.venue_types import VenueContext
 
 CAVEATS = [
@@ -55,8 +62,14 @@ def kite_acknowledged(cfg: DeskConfig, flag: bool = False) -> bool:
 
 
 def terms_acknowledged(cfg: DeskConfig, source: str, flag: bool = False) -> bool:
-    sec = cfg.raw.get(source) or {}
-    return bool(flag or (isinstance(sec, dict) and sec.get("acknowledge_terms") is True))
+    return bool(flag or acknowledgement(cfg.raw, venue_key(source, cfg.data)))
+
+
+def terms_records(cfg: DeskConfig) -> list[dict[str, Any]]:
+    """Every venue-terms acknowledgement in the config, for the session record."""
+    keys = {venue_key(str(cfg.data.get("source", "")), cfg.data), "kite"}
+    keys |= {str(k) for k in (cfg.raw.get("terms") or {})}
+    return [r for k in sorted(keys) if (r := acknowledgement(cfg.raw, k))]
 
 
 def secrets_for(cfg: DeskConfig) -> SecretStore:
@@ -88,21 +101,30 @@ def build_feed(
     if cls is None:
         raise ValueError(f"no venue adapter {source!r} installed; see: shadowdesk venues")
     caps = cls.capabilities  # type: ignore[attr-defined]
+    # Terms and residency are checked before any key is read, so nothing is
+    # loaded when a venue is off.
+    key = venue_key(source, data)
     ack = terms_acknowledged(cfg, source, kite_terms_ack if source == "kite" else False)
     if caps.requires_user_terms_ack and not ack:
-        # Checked before any key is read, so nothing is loaded when the venue is off.
-        if source == "kite":
-            raise KiteTermsNotAcknowledged(KITE_TERMS_NOTICE)
-        raise PermissionError(
-            f"{source} needs {source}.acknowledge_terms: true (see "
-            "docs/regulatory.md and docs/venues.md)"
+        raise (
+            KiteTermsNotAcknowledged(KITE_TERMS_NOTICE)
+            if source == "kite"
+            else TermsNotAcknowledged(f"{key}: record its terms first (docs/venue-terms.md)")
         )
+    check_terms(cfg.raw, key, flag=kite_terms_ack and source == "kite")
+    if source == "ccxt":
+        check_residency(str(data.get("exchange", "")), cfg.country)
     ctx = VenueContext(
         data=data,
         resolve=lambda p: cfg.resolve(p),
         secrets=secrets or secrets_for(cfg),
         terms_acknowledged=ack,
     )
+    if len(cfg.symbols) > caps.max_symbols:
+        raise ValueError(
+            f"{source} allows at most {caps.max_symbols} symbols per desk; this desk has "
+            f"{len(cfg.symbols)} (no market-wide sweeps; see docs/venue-terms.md)"
+        )
     feed: MarketData = cls.from_config(ctx)  # type: ignore[attr-defined]
     return feed
 
@@ -234,3 +256,17 @@ def integration_status(cfg: DeskConfig | None = None) -> dict[str, Any]:
         "kiteconnect": "installed" if have("kiteconnect") else "not installed",
         "ib_async": "installed" if have("ib_async") else "not installed",
     }
+
+
+def venue_lock(cfg: DeskConfig, data_caps: Any, execution: Any) -> str | None:
+    """Why orders must be refused because data and execution venues differ, or None."""
+    if execution is None or not getattr(data_caps, "data_execution_same_venue", False):
+        return None
+    data_venue = str(cfg.data.get("source", ""))
+    exec_venue = str(getattr(getattr(execution, "capabilities", None), "id", ""))
+    if exec_venue.split(":")[0] == data_venue.split(":")[0]:
+        return None
+    return (
+        f"{data_venue}'s terms tie its data to orders on {data_venue}; execution venue is "
+        f"{exec_venue or 'unknown'}"
+    )

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from shadowdesk import __version__
-from shadowdesk.config import load_config
+from shadowdesk.config import DeskConfig, load_config, strategy_names
 from shadowdesk.data.base import ADAPTERS, forbidden_methods
 from shadowdesk.runtime import integration_status, kite_acknowledged
 from shadowdesk.secrets import SecretStore
@@ -126,6 +126,14 @@ def run_doctor(
                     )
                     accts = feed.managed_accounts()
                     add("IB gateway", True, f"connected; accounts {accts}")
+                    if feed.order_data_readable():
+                        add(
+                            "IB Read-Only API (observed)",
+                            True,
+                            "WARNING: order data was readable over the API, which suggests "
+                            "Read-Only API is off",
+                            "tick Configure > API > Settings > Read-Only API",
+                        )
                 except Exception as exc:
                     add(
                         "IB gateway",
@@ -174,5 +182,102 @@ def run_doctor(
                     "create a new key: withdrawals off, IP allowlist on",
                 )
         out["integrations"] = integration_status(cfg)
+        out["next_steps"] = {
+            name: next_steps(load_config(config, name)) for name in strategy_names(config)
+        } or {cfg.name: next_steps(cfg)}
     out["ok"] = all(c["ok"] for c in checks)
     return out
+
+
+def _have(mod: str) -> bool:
+    return importlib.util.find_spec(mod) is not None
+
+
+def next_steps(cfg: DeskConfig) -> dict[str, list[str]]:
+    """What is missing for shadow on real data and for paper, in plain words."""
+    store = SecretStore(cfg.resolve(cfg.data.get("secrets_file", ".shadowdesk.secrets")))
+    venues = {s.venue for s in cfg.symbols.values()}
+    options = cfg.strategy.get("kind") == "options"
+    shadow: list[str] = []
+    paper: list[str] = []
+    if not cfg.country:
+        shadow.append(
+            "set desk.country (your country of residence) so venue residency limits can be checked"
+        )
+    if options:
+        shadow.append(
+            "options shadow on real chains is planned (v0.2); v0.1 simulates "
+            "options on a synthetic chain"
+        )
+        paper.append("options paper trading is planned (v0.2)")
+    if "crypto" in venues:
+        if cfg.data.get("source") != "ccxt":
+            shadow.append(
+                "set data.source: ccxt and data.exchange (e.g. binance) for public "
+                "exchange data; no keys needed"
+            )
+        if not _have("ccxt"):
+            shadow.append(
+                "install the crypto extra: uv tool install "
+                "'shadowdesk[crypto] @ git+https://github.com/esploro-group/shadowdesk'"
+            )
+        ex = str(cfg.execution.get("exchange") or "binance").upper()
+        if not all(
+            store.names_present(
+                [
+                    f"SHADOWDESK_CCXT_{ex}_TESTNET_API_KEY",
+                    f"SHADOWDESK_CCXT_{ex}_TESTNET_API_SECRET",
+                ]
+            ).values()
+        ):
+            paper.append(
+                f"testnet keys SHADOWDESK_CCXT_{ex}_TESTNET_API_KEY and _API_SECRET "
+                "(separate from any real keys; withdrawals off)"
+            )
+    if "us" in venues:
+        if not all(
+            store.names_present(
+                ["SHADOWDESK_ALPACA_API_KEY", "SHADOWDESK_ALPACA_API_SECRET"]
+            ).values()
+        ):
+            shadow.append(
+                "Alpaca data: SHADOWDESK_ALPACA_API_KEY and _API_SECRET (free "
+                "account), or IBKR: the ibkr extra plus TWS/IB Gateway on port 7497 "
+                "with Read-Only API on"
+            )
+        if not all(
+            store.names_present(
+                ["SHADOWDESK_ALPACA_PAPER_API_KEY", "SHADOWDESK_ALPACA_PAPER_API_SECRET"]
+            ).values()
+        ):
+            paper.append(
+                "Alpaca paper keys SHADOWDESK_ALPACA_PAPER_API_KEY and _API_SECRET, "
+                "or an IB paper account (DU...) on port 7497"
+            )
+    if venues & {"nse", "bse"}:
+        if not kite_acknowledged(cfg):
+            shadow.append(
+                "Kite Connect is off: read docs/regulatory.md, then record the terms "
+                "(kite.acknowledge_terms: true). It is a paid subscription."
+            )
+        if not _have("kiteconnect"):
+            shadow.append("install the kite extra")
+        paper.append("there is no Indian paper venue in v0.1; NSE strategies stop at shadow")
+    if not cfg.execution.get("venue") and not options:
+        paper.append("set execution.venue (alpaca, ccxt or ibkr) in the config")
+    card = cfg.knowledge.get("strategy_card")
+    if card:
+        try:
+            from shadowdesk.knowledge import KnowledgeBase
+
+            item = KnowledgeBase(cfg.knowledge_dir()).get(str(card))
+            if item.status != "reviewed":
+                paper.append(
+                    f"review the strategy card: shadowdesk review <config> {card} "
+                    "--as <you> (--solo when working alone)"
+                )
+            if item.meta.get("stage") not in ("paper", "live"):
+                paper.append(f"promote it: shadowdesk promote <config> {card} --to paper")
+        except Exception as exc:
+            paper.append(f"strategy card {card}: {exc}")
+    return {"shadow on real data": shadow, "paper": paper}

@@ -327,6 +327,11 @@ def doctor(
         lines.append(
             "integrations: " + ", ".join(f"{k}={v}" for k, v in res["integrations"].items())
         )
+    for strat, steps in (res.get("next_steps") or {}).items():
+        lines.append(f"\nnext steps for {strat}:")
+        for step, needs in steps.items():
+            lines.append(f"  {step}: " + ("ready" if not needs else ""))
+            lines += [f"    - {n}" for n in needs]
     _out(res, as_json, "\n".join(lines))
     if not res["ok"]:
         raise typer.Exit(1)

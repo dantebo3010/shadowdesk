@@ -35,6 +35,10 @@ class VenueCapabilities:
     requires_user_terms_ack: bool = False
     needs_keys: bool = False
     extra: str | None = None  # the optional dependency group, if any
+    # At most this many symbols per desk: no market-wide sweeps.
+    max_symbols: int = 50
+    # The venue's terms tie its data to orders on the same venue.
+    data_execution_same_venue: bool = False
     docs: str = ""
     notes: str = ""
 
