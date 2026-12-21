@@ -101,3 +101,7 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.ruff.lint.per-file-ignores]
+"src/shadowdesk/scaffold.py" = ["E501"]
+"tests/*" = ["E501"]

@@ -130,6 +130,34 @@ def build_report(run_dir: str | Path, *, day: date | None = None) -> dict[str, A
         "kill_switch_events": sum(1 for r in in_day if r.kind == "kill_switch"),
         "caveats": list(start.data.get("caveats") or CAVEATS),
     }
+    if start.data.get("kind") == "options":
+        ofills = [r.data for r in in_day if r.kind == "option_fill"]
+        closes = [f for f in ofills if f["action"] == "close"]
+        events = Counter(r.data["event"] for r in in_day if r.kind == "option_event")
+        settled = sum(float(r.data.get("cash", 0.0)) for r in in_day if r.kind == "option_event")
+        report["metrics"]["fees"] = sum(float(f.get("fees", 0.0)) for f in ofills)
+        report["metrics"]["slippage"] = None
+        report["metrics"]["closed_trades"] = len(closes)
+        report["metrics"]["hit_rate"] = (
+            sum(1 for f in closes if float(f.get("pnl", 0.0)) > 0) / len(closes) if closes else None
+        )
+        report["metrics"]["orders_accepted"] = sum(1 for f in ofills if f["action"] == "open")
+        report["metrics"]["turnover"] = None
+        last = next((r for r in reversed(records) if r.kind == "mark"), None)
+        report["options"] = {
+            "strategy": start.data.get("strategy"),
+            "structures_opened": sum(1 for f in ofills if f["action"] == "open"),
+            "structures_closed_early": len(closes),
+            "expiry_events": dict(sorted(events.items())),
+            "settlement_cash": settled,
+            "greeks_at_end": last.data.get("greeks") if last else None,
+        }
+        if last is not None:
+            report["final_book"] = {
+                "cash": last.data["cash"],
+                "equity": last.data["equity"],
+                "positions": last.data.get("positions", {}),
+            }
     if mode == "shadow":
         report["hypothetical_fills"] = [
             {
@@ -158,7 +186,9 @@ def _num(v: Any, digits: int = 2) -> str:
 def render_markdown(rep: dict[str, Any]) -> str:
     m = rep["metrics"]
     synthetic = bool(rep.get("data", {}).get("synthetic"))
-    title = "Shadow report" if rep["mode"] == "shadow" else "Sim report"
+    title = {"shadow": "Shadow report", "paper": "Paper report"}.get(rep["mode"], "Sim report")
+    if rep.get("options"):
+        title = "Options " + title.lower()
     lines = [f"# {title}: {rep.get('desk')}", ""]
     if synthetic:
         lines += [
@@ -174,6 +204,7 @@ def render_markdown(rep: dict[str, Any]) -> str:
         ]
     p = rep["period"]
     jr = rep["journal"]
+    turn_x = "" if m["turnover"] is None else "x"
     jstate = "verified" if jr["ok"] else "BROKEN: " + str(jr["error"])
     lines += [
         f"Period: {p['from']} to {p['to']}" + (f" (day {p['day']})" if p.get("day") else ""),
@@ -187,7 +218,7 @@ def render_markdown(rep: dict[str, Any]) -> str:
         f"| Annualised return | {_pct(m['annualised_return'])} |",
         f"| Sharpe ratio (no risk-free rate) | {_num(m['sharpe'])} |",
         f"| Maximum drawdown | {_pct(-m['max_drawdown'] if m['max_drawdown'] else 0.0)} |",
-        f"| Turnover (traded value / average equity) | {_num(m['turnover'])}x |",
+        f"| Turnover (traded value / average equity) | {_num(m['turnover'])}{turn_x} |",
         f"| Hit rate (closed trades in profit) | "
         f"{'n/a' if m['hit_rate'] is None else format(m['hit_rate'], '.0%')} "
         f"of {m['closed_trades']} |",
@@ -215,12 +246,34 @@ def render_markdown(rep: dict[str, Any]) -> str:
     if book["positions"]:
         lines += ["| Symbol | Quantity | Avg price | Last price | Value |", "|---|---|---|---|---|"]
         for s, pos in book["positions"].items():
+            if not isinstance(pos, dict):
+                lines.append(f"| {s} | {float(pos):g} | | | |")
+                continue
             lines.append(
                 f"| {s} | {pos['quantity']:g} | {_num(pos['avg_price'])} | "
                 f"{_num(pos['price'])} | {_num(pos['value'])} |"
             )
     else:
         lines.append("No open positions.")
+    opt = rep.get("options")
+    if opt:
+        g = opt.get("greeks_at_end") or {}
+        st = opt.get("strategy") or {}
+        lines += [
+            "",
+            "## Options",
+            "",
+            f"Template `{st.get('template')}` on {st.get('underlying')}; the chain is "
+            "synthetic. Fees are per contract; slippage is a fraction of the bid/ask spread.",
+            "",
+            f"- Structures opened: {opt['structures_opened']}; closed before expiry: "
+            f"{opt['structures_closed_early']}",
+            "- At expiry: "
+            + (", ".join(f"{k} {v}" for k, v in opt["expiry_events"].items()) or "none"),
+            f"- Cash from settlement: {_num(opt['settlement_cash'])}",
+            f"- Greeks at the end (base currency): delta {_num(g.get('delta'))}, "
+            f"vega {_num(g.get('vega'))} per vol point, theta {_num(g.get('theta'))} a day",
+        ]
     if rep["mode"] == "shadow":
         lines += ["", "## Would-be fills, marked to the latest real price", ""]
         hf = rep.get("hypothetical_fills") or []

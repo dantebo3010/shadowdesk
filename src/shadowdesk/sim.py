@@ -63,6 +63,20 @@ def run_sim(
     events: EventRiskPolicy | None = None,
     actor: str = "system:sim",
 ) -> SimResult:
+    if cfg.strategy.get("kind") == "options":
+        from shadowdesk.options.sim import run_options_sim
+
+        r = run_options_sim(cfg, run_dir, replace=replace)
+        return SimResult(
+            r.run_dir,
+            r.run_dir / "journal.jsonl",
+            r.head,
+            r.records,
+            r.final_equity,
+            r.proposals,
+            r.fills,
+            r.rejections,
+        )
     path = (
         cfg.data.get("path")
         if cfg.data["source"] in ("csv", "parquet")

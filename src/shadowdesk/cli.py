@@ -10,7 +10,7 @@ import json
 import logging
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -31,6 +31,10 @@ app = typer.Typer(
 )
 
 ConfigArg = Annotated[Path, typer.Argument(help="Desk config YAML", exists=True, dir_okay=False)]
+StrategyOpt = Annotated[
+    str | None,
+    typer.Option("--strategy", "-s", help="Strategy name in a multi-strategy desk config"),
+]
 JsonOpt = Annotated[bool, typer.Option("--json", help="Print JSON")]
 KiteAck = Annotated[
     bool,
@@ -75,17 +79,41 @@ def sim(
         bool,
         typer.Option(help="Move an existing run aside (it is kept, never deleted) and start again"),
     ] = False,
+    strategy: StrategyOpt = None,
     as_json: JsonOpt = False,
 ) -> None:
-    """Replay historical bars through the paper broker. Deterministic."""
+    """Replay historical bars through the paper broker. Deterministic.
+
+    On a multi-strategy desk (``shadowdesk init``), runs every strategy unless
+    ``--strategy`` picks one; each gets its own run directory under ``--out``."""
+    from shadowdesk.config import strategy_names
+
+    names = strategy_names(config)
+    if strategy is None and len(names) > 1:
+        summaries = [
+            _sim_one(config, n, (out / n) if out else None, decisions, replace) for n in names
+        ]
+        _out(
+            summaries,
+            as_json,
+            "\n\n".join(f"[{n}]\n{x['text']}" for n, x in zip(names, summaries, strict=True)),
+        )
+        return
+    one = _sim_one(config, strategy, out, decisions, replace)
+    _out(one, as_json, one["text"])
+
+
+def _sim_one(
+    config: Path, strategy: str | None, out: Path | None, decisions: Path | None, replace: bool
+) -> dict[str, Any]:
     from shadowdesk.report import write_report
     from shadowdesk.sim import run_sim
 
-    cfg = load_config(config)
+    cfg = load_config(config, strategy)
     run_dir = out or cfg.default_run_dir("sim")
     try:
         res = run_sim(cfg, run_dir, decisions=decisions, replace=replace)
-    except FileExistsError as exc:
+    except (FileExistsError, ValueError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(2) from exc
     md, js = write_report(run_dir)
@@ -100,12 +128,11 @@ def sim(
         "report": str(md),
         "report_json": str(js),
     }
-    _out(
-        summary,
-        as_json,
+    summary["text"] = (
         f"sim done: {res.proposals} proposals, {res.fills} fills, {res.rejections} not filled\n"
-        f"journal head {res.head[:16]} ({res.records} records)\nreport: {md}",
+        f"journal head {res.head[:16]} ({res.records} records)\nreport: {md}"
     )
+    return summary
 
 
 @app.command()
@@ -128,10 +155,13 @@ def shadow(
     ] = "builtin",
     out: Annotated[Path | None, typer.Option(help="Shadow workspace directory")] = None,
     kite_terms: KiteAck = False,
+    strategy: StrategyOpt = None,
     as_json: JsonOpt = False,
 ) -> None:
     """Decide in real time and record what the desk would have done. Never sends an order."""
-    _run_live_like(config, Mode.SHADOW, cycles, interval, offline, agent, out, kite_terms, as_json)
+    _run_live_like(
+        config, Mode.SHADOW, cycles, interval, offline, agent, out, kite_terms, as_json, strategy
+    )
 
 
 @app.command()
@@ -142,20 +172,23 @@ def paper(
     agent: Annotated[str, typer.Option(help="builtin or none (MCP proposals)")] = "builtin",
     out: Annotated[Path | None, typer.Option(help="Paper workspace directory")] = None,
     kite_terms: KiteAck = False,
+    strategy: StrategyOpt = None,
     as_json: JsonOpt = False,
 ) -> None:
     """Send orders to a broker paper account or exchange testnet only (Alpaca paper, IB DU
     accounts, Binance/Bybit testnets, OKX demo, Deribit test). Needs a reviewed strategy
     card promoted to paper."""
-    _run_live_like(config, Mode.PAPER, cycles, interval, False, agent, out, kite_terms, as_json)
+    _run_live_like(
+        config, Mode.PAPER, cycles, interval, False, agent, out, kite_terms, as_json, strategy
+    )
 
 
 @app.command()
-def live(config: ConfigArg) -> None:
+def live(config: ConfigArg, strategy: StrategyOpt = None) -> None:
     """Live trading. Designed, not enabled: it refuses to start in v0.1."""
     from shadowdesk.execution.base import LIVE_NOT_AVAILABLE
 
-    load_config(config)
+    load_config(config, strategy)
     typer.echo(LIVE_NOT_AVAILABLE, err=True)
     raise typer.Exit(4)
 
@@ -170,12 +203,13 @@ def _run_live_like(
     out: Path | None,
     kite_terms: bool,
     as_json: bool,
+    strategy: str | None = None,
 ) -> None:
     from shadowdesk.execution.base import NotPaperEndpoint
     from shadowdesk.runtime import build_execution, build_feed
     from shadowdesk.shadow import PromotionError, run_shadow
 
-    cfg = load_config(config)
+    cfg = load_config(config, strategy)
     run_dir = out or cfg.default_run_dir(mode.value)
     try:
         feed = build_feed(cfg, offline=offline, kite_terms_ack=kite_terms)
@@ -305,6 +339,7 @@ def mcp(
     offline: Annotated[bool, typer.Option(help="Serve local bars instead of live data")] = False,
     kite_terms: KiteAck = False,
     mode: Annotated[str, typer.Option(help="shadow (default) or paper")] = "shadow",
+    strategy: StrategyOpt = None,
 ) -> None:
     """Run the MCP server on stdio (for Claude Code, Codex and other MCP clients)."""
     from shadowdesk.mcp_server import serve
@@ -313,7 +348,7 @@ def mcp(
     if m not in (Mode.SHADOW, Mode.PAPER):
         typer.echo("the MCP server runs in shadow or paper mode", err=True)
         raise typer.Exit(2)
-    cfg = load_config(config)
+    cfg = load_config(config, strategy)
     serve(
         cfg,
         run_dir or cfg.default_run_dir(m.value),
@@ -362,13 +397,6 @@ def venues(as_json: JsonOpt = False) -> None:
 
 kb_app = typer.Typer(help="The knowledge base: strategy cards, notes, mandates, artefacts.")
 app.add_typer(kb_app, name="kb")
-
-
-def _kb(config: Path) -> tuple[object, object]:
-    from shadowdesk.knowledge import KnowledgeBase
-
-    cfg = load_config(config)
-    return cfg, KnowledgeBase(cfg.knowledge_dir())
 
 
 @kb_app.command("check")
@@ -438,32 +466,39 @@ def kb_new(
 
 
 def _approve(
-    cfg: object,
-    item_id: str,
-    as_person: str | None,
-    solo: bool,
-    what: str,
-    fields: dict[str, object],
+    cfg: Any, item_id: str, as_person: str | None, solo: bool, what: str, fields: dict[str, Any]
 ) -> None:
-    from shadowdesk.journal import Journal
+    from shadowdesk.journal import Journal, read_journal
     from shadowdesk.knowledge import KnowledgeBase
-    from shadowdesk.team import Team, check_approval
+    from shadowdesk.team import Team, check_approval, request_fingerprint
 
-    assert hasattr(cfg, "knowledge_dir")
     kb = KnowledgeBase(cfg.knowledge_dir())
     item = kb.get(item_id)
-    team = Team.load(cfg.team_path())  # type: ignore[attr-defined]
+    team = Team.load(cfg.team_path())
     approver = team.actor(as_person)
     proposer = str(item.meta.get("promotion_requested_by") or item.meta.get("author"))
-    res = check_approval(team, proposer=proposer, approver=approver, solo=solo)
-    run = cfg.default_run_dir("shadow")  # type: ignore[attr-defined]
-    Journal(run / "journal.jsonl").append(
+    fp = request_fingerprint(what, item.citation(), fields)
+    jpath = cfg.desk_journal_path()
+    used = (
+        frozenset(
+            str(r.data.get("fingerprint"))
+            for r in read_journal(jpath)
+            if r.kind == "approval" and r.data.get("ok")
+        )
+        if jpath.is_file()
+        else frozenset()
+    )
+    res = check_approval(
+        team, proposer=proposer, approver=approver, solo=solo, fingerprint=fp, used=used
+    )
+    Journal(jpath).append(
         "approval",
         {
             "what": what,
             "item": item.citation(),
             "proposer": proposer,
             "approver": approver,
+            "fingerprint": fp,
             **res.to_dict(),
             "fields": fields,
         },
@@ -535,6 +570,52 @@ def promote(
     _approve(cfg, item_id, as_person, solo, f"promote to {to}", {"stage": to})
 
 
+@app.command()
+def init(
+    directory: Annotated[Path, typer.Argument(help="Where to create desk/")] = Path("."),
+    force: Annotated[bool, typer.Option(help="Overwrite the starter files")] = False,
+    country: Annotated[
+        str | None,
+        typer.Option(
+            help="Your country of residence (ISO code, e.g. IN, US, GB). Some crypto venues "
+            "restrict some countries; shadowdesk refuses those venues for you."
+        ),
+    ] = None,
+) -> None:
+    """Create a ready-to-run desk with safe, commented defaults and SYNTHETIC data."""
+    from shadowdesk.scaffold import init_desk
+
+    try:
+        files = init_desk(directory, force=force, country=country)
+    except FileExistsError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(f"wrote {len(files)} files under {directory / 'desk'}")
+    typer.echo(f"next: shadowdesk sim {directory / 'desk' / 'config.yaml'}")
+
+
+@app.command("try")
+def try_cmd(
+    directory: Annotated[
+        Path | None,
+        typer.Option("--dir", help="Where to put the tour (default: a new temporary directory)"),
+    ] = None,
+    as_json: JsonOpt = False,
+) -> None:
+    """The five-minute tour: init, sim three strategies, a shadow rehearsal, reports and
+    journal verification. Offline, on SYNTHETIC data."""
+    import tempfile
+
+    from shadowdesk.trydesk import run_try
+
+    target = directory or Path(tempfile.mkdtemp(prefix="shadowdesk-try-"))
+    res = run_try(target, echo=(lambda _m: None) if as_json else typer.echo)
+    if as_json:
+        typer.echo(json.dumps(res, indent=2, default=str))
+    if not res["ok"]:
+        raise typer.Exit(1)
+
+
 @app.command("sample-data")
 def sample_data(
     out: Annotated[Path, typer.Option(help="Directory for the CSV files")] = Path("examples/data"),
@@ -542,7 +623,7 @@ def sample_data(
     """Write the bundled SYNTHETIC sample bars (not real prices)."""
     from shadowdesk.data.synthetic import write_sample
 
-    for kind in ("crypto", "nse"):
+    for kind in ("crypto", "nse", "us", "india"):
         p = write_sample(kind, out / f"synthetic_{kind}_daily.csv")
         typer.echo(f"wrote {p} (synthetic)")
 

@@ -9,13 +9,22 @@
 
 Roles: ``researcher`` (writes strategy cards and notes), ``risk`` and
 ``approver`` (review and approve), ``admin`` (everything). With no file the
-desk is in **single-user mode**: one person holds every role.
+desk is in **single-user mode** (also ``mode: solo`` in the file): one person
+holds every role.
 
 Whoever proposed a strategy promotion or a mandate change cannot approve it.
-The check uses closegate's real gate (``closegate_policy.gate.evaluate``, the
-proposer-is-not-confirmer rule) when closegate is installed, and the same rule
-locally otherwise. In single-user mode, self-approval is allowed only with an
-explicit ``--solo`` acknowledgement, which is recorded in the journal.
+Approvals follow closegate's approval design, implemented locally (closegate
+itself cannot sign mandates yet; see docs/ecosystem.md):
+
+* an approval is tied to a **fingerprint** of the exact request (what is
+  approved, the item's id and SHA-256, and the fields being changed), so it
+  cannot be reused for a changed request;
+* it is **single-use**: a fingerprint already approved in the journal is
+  refused;
+* it must be given by **someone other than the requester**.
+
+In single-user mode, self-approval is allowed only with an explicit
+``--solo`` acknowledgement, which is recorded in the journal.
 """
 
 from __future__ import annotations
@@ -26,7 +35,7 @@ from typing import Any
 
 import yaml
 
-from shadowdesk.integrations.closegate import SignoffConfig, SignoffGate
+from shadowdesk.journal import canonical, sha256_text
 
 ROLES = ("researcher", "risk", "approver", "admin")
 APPROVER_ROLES = frozenset({"risk", "approver", "admin"})
@@ -48,6 +57,8 @@ class Team:
         if p is None or not p.is_file():
             return cls({SOLO_ID: frozenset(ROLES)}, True)
         raw = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        if raw.get("mode") == "solo":
+            return cls({SOLO_ID: frozenset(ROLES)}, True)
         people: dict[str, frozenset[str]] = {}
         for pid, roles in (raw.get("people") or {}).items():
             bad = set(roles) - set(ROLES)
@@ -85,28 +96,37 @@ class Approval:
         return {"ok": self.ok, "reason": self.reason, "engine": self.engine, "solo": self.solo}
 
 
+ENGINE = "shadowdesk-local (closegate approval design)"
+
+
+def request_fingerprint(what: str, item: dict[str, Any], fields: dict[str, Any]) -> str:
+    """SHA-256 of the exact request being approved."""
+    return sha256_text(canonical({"what": what, "item": item, "fields": fields}))
+
+
 def check_approval(
-    team: Team, *, proposer: str, approver: str, solo: bool = False, gate: SignoffGate | None = None
+    team: Team,
+    *,
+    proposer: str,
+    approver: str,
+    solo: bool = False,
+    fingerprint: str | None = None,
+    used: frozenset[str] = frozenset(),
 ) -> Approval:
-    """May ``approver`` approve something ``proposer`` proposed?"""
+    """May ``approver`` approve the request ``fingerprint`` that ``proposer`` made?"""
     if not team.roles_of(approver) & APPROVER_ROLES:
         return Approval(False, f"{approver} has no approver, risk or admin role", "team.yaml")
-    g = gate or SignoffGate(
-        SignoffConfig(materiality=1e18, confirmer_id=approver, apply_in=frozenset({"approval"}))
-    )
-    res = g.evaluate(
-        order_ref="approval", proposer=proposer, notional=0.0, symbol="-", rationale="approval"
-    )
-    if res.outcome == "allow":
-        return Approval(True, "segregation of duties satisfied", res.engine)
-    if res.reason == "SOD_SAME_ACTOR" and team.single_user and solo:
+    if fingerprint is not None and fingerprint in used:
+        return Approval(False, "SINGLE_USE: this exact request was already approved", ENGINE)
+    if proposer != approver:
+        return Approval(True, "segregation of duties satisfied", ENGINE)
+    if team.single_user and solo:
         return Approval(
-            True,
-            "self-approval in single-user mode, acknowledged with --solo",
-            res.engine,
-            solo=True,
+            True, "self-approval in single-user mode, acknowledged with --solo", ENGINE, solo=True
         )
     hint = (
         " (single-user mode: pass --solo to acknowledge self-approval)" if team.single_user else ""
     )
-    return Approval(False, f"{res.reason}: {res.rule_text}{hint}", res.engine)
+    return Approval(
+        False, f"SOD_SAME_ACTOR: the requester cannot approve their own request{hint}", ENGINE
+    )

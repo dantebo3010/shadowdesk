@@ -64,6 +64,17 @@ class Reason(StrEnum):
     HUMAN_SIGNOFF_REQUIRED = "HUMAN_SIGNOFF_REQUIRED"
     SIGNOFF_DENIED = "SIGNOFF_DENIED"
     BELOW_MIN_NOTIONAL = "BELOW_MIN_NOTIONAL"
+    # Options (shadowdesk.options.risk).
+    NAKED_SHORT_OPTION = "NAKED_SHORT_OPTION"
+    UNDEFINED_RISK = "UNDEFINED_RISK"
+    MAX_LOSS_PER_STRUCTURE = "MAX_LOSS_PER_STRUCTURE"
+    PREMIUM_AT_RISK_LIMIT = "PREMIUM_AT_RISK_LIMIT"
+    PORTFOLIO_DELTA_LIMIT = "PORTFOLIO_DELTA_LIMIT"
+    PORTFOLIO_VEGA_LIMIT = "PORTFOLIO_VEGA_LIMIT"
+    MIN_DAYS_TO_EXPIRY = "MIN_DAYS_TO_EXPIRY"
+    EXPIRY_DAY = "EXPIRY_DAY"
+    ILLIQUID_OPTION = "ILLIQUID_OPTION"
+    NO_QUOTE = "NO_QUOTE"
 
 
 REASON_TEXT: dict[Reason, str] = {
@@ -90,6 +101,18 @@ REASON_TEXT: dict[Reason, str] = {
     Reason.HUMAN_SIGNOFF_REQUIRED: "The order needs a person's sign-off before it could go ahead.",
     Reason.SIGNOFF_DENIED: "The sign-off gate refused the order.",
     Reason.BELOW_MIN_NOTIONAL: "The order is too small to be worth placing.",
+    Reason.NAKED_SHORT_OPTION: (
+        "A short option leg is not covered by a long option, stock or reserved cash."
+    ),
+    Reason.UNDEFINED_RISK: "The structure's loss is not bounded.",
+    Reason.MAX_LOSS_PER_STRUCTURE: "The structure's worst-case loss is over the limit.",
+    Reason.PREMIUM_AT_RISK_LIMIT: "Premium paid for options would be over the limit.",
+    Reason.PORTFOLIO_DELTA_LIMIT: "Portfolio delta after this trade would be over its limit.",
+    Reason.PORTFOLIO_VEGA_LIMIT: "Portfolio vega after this trade would be over its limit.",
+    Reason.MIN_DAYS_TO_EXPIRY: "The option expires too soon for a new position.",
+    Reason.EXPIRY_DAY: "No new option positions on expiry day.",
+    Reason.ILLIQUID_OPTION: "The option's spread is too wide or its open interest too low.",
+    Reason.NO_QUOTE: "There is no usable quote for a leg.",
 }
 
 #: Orders per second that no config can exceed. India's retail algo rules

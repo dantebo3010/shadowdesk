@@ -15,7 +15,7 @@ from shadowdesk.paper import CostModel
 from shadowdesk.risk import ConfigError, RiskConfig
 
 DATA_SOURCES = ("csv", "parquet", "ccxt", "kite", "ibkr", "alpaca")
-STRATEGIES = ("momentum", "sigc", "recorded", "none")
+STRATEGIES = ("momentum", "sigc", "recorded", "options", "none")
 
 
 @dataclass(frozen=True)
@@ -53,6 +53,10 @@ class DeskConfig:
     knowledge: dict[str, Any] = field(default_factory=dict)
     execution: dict[str, Any] = field(default_factory=dict)
     team_file: str | None = None
+    desk_name: str = ""
+    strategy_name: str | None = None
+    options_risk: dict[str, Any] = field(default_factory=dict)
+    mandate: dict[str, Any] = field(default_factory=dict)
 
     @property
     def root(self) -> Path:
@@ -75,6 +79,10 @@ class DeskConfig:
     def default_run_dir(self, mode: str) -> Path:
         return Path.cwd() / "runs" / f"{self.name}-{mode}"
 
+    def desk_journal_path(self) -> Path:
+        """Desk-level journal (reviews, promotions, knowledge writes)."""
+        return Path.cwd() / "runs" / f"{self.desk_name or self.name}-desk" / "journal.jsonl"
+
     def currency_of(self) -> dict[str, str]:
         return {s: (spec.currency or self.base_currency) for s, spec in self.symbols.items()}
 
@@ -91,11 +99,45 @@ class DeskConfig:
         return [str(i) for i in ids if i]
 
 
-def load_config(path: str | Path) -> DeskConfig:
+MERGED_SECTIONS = ("desk", "data", "costs", "knowledge", "execution", "events", "kite")
+
+
+def strategy_names(path: str | Path) -> list[str]:
+    """Names under ``strategies:`` in a multi-strategy desk config (empty if none)."""
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    return [str(k) for k in (raw.get("strategies") or {})]
+
+
+def _merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
+    out = dict(base)
+    for k, v in over.items():
+        if k in MERGED_SECTIONS and isinstance(out.get(k), dict) and isinstance(v, dict):
+            out[k] = {**out[k], **v}
+        else:
+            out[k] = v
+    return out
+
+
+def load_config(path: str | Path, strategy: str | None = None) -> DeskConfig:
+    """Load a desk config. A desk with a ``strategies:`` section (what
+    ``shadowdesk init`` writes) holds shared settings at the top and one entry
+    per strategy; pass ``strategy`` to get that strategy's effective config."""
     p = Path(path).resolve()
     if not p.is_file():
         raise ConfigError(f"config file not found: {p}")
     raw = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    sel: str | None = strategy
+    strategies = raw.pop("strategies", None) or {}
+    desk_name = str((raw.get("desk") or {}).get("name", p.stem))
+    if strategies:
+        if sel is None:
+            sel = str(raw.get("default_strategy") or next(iter(strategies)))
+        if sel not in strategies:
+            raise ConfigError(f"no strategy {sel!r} in {p.name}; have {sorted(strategies)}")
+        raw = _merge(raw, dict(strategies[sel] or {}))
+        raw["desk"] = {**dict(raw.get("desk") or {}), "name": f"{desk_name}-{sel}"}
+    elif sel is not None:
+        raise ConfigError(f"{p.name} has no strategies section")
     desk = raw.get("desk") or {}
     name = str(desk.get("name") or p.stem)
     symbols_raw = raw.get("symbols") or {}
@@ -113,13 +155,22 @@ def load_config(path: str | Path) -> DeskConfig:
     data = dict(raw.get("data") or {})
     if data.get("source") not in DATA_SOURCES:
         raise ConfigError(f"data.source must be one of {DATA_SOURCES}")
-    strategy = dict(raw.get("strategy") or {"kind": "momentum"})
-    if strategy.get("kind", "momentum") not in STRATEGIES:
+    strat = dict(raw.get("strategy") or {"kind": "momentum"})
+    if strat.get("kind", "momentum") not in STRATEGIES:
         raise ConfigError(f"strategy.kind must be one of {STRATEGIES}")
     risk_raw = raw.get("risk")
+    options_risk = dict(raw.get("options_risk") or {})
+    mandate: dict[str, Any] = {}
     if isinstance(risk_raw, str):
-        risk = RiskConfig.load((p.parent / risk_raw).resolve())
+        rpath = (p.parent / risk_raw).resolve()
+        risk = RiskConfig.load(rpath)
         risk_effective: Any = risk.to_dict()
+        rdoc = yaml.safe_load(rpath.read_text(encoding="utf-8")) or {}
+        if isinstance(rdoc, dict) and isinstance(rdoc.get("risk"), dict):
+            mandate = {k: v for k, v in rdoc.items() if k not in ("risk", "options_risk")}
+            mandate["sha256"] = sha256_text(rpath.read_text(encoding="utf-8"))
+            mandate["file"] = rpath.name
+            options_risk = {**dict(rdoc.get("options_risk") or {}), **options_risk}
     elif isinstance(risk_raw, dict):
         risk = RiskConfig.from_dict(risk_raw)
         risk_effective = risk_raw
@@ -131,6 +182,7 @@ def load_config(path: str | Path) -> DeskConfig:
     signoff_raw = raw.get("signoff")
     effective = dict(raw)
     effective["risk"] = risk_effective
+    effective["options_risk"] = options_risk
     return DeskConfig(
         path=p,
         name=name,
@@ -142,7 +194,7 @@ def load_config(path: str | Path) -> DeskConfig:
         data=data,
         costs=CostModel.from_dict(raw.get("costs")),
         risk=risk,
-        strategy=strategy,
+        strategy=strat,
         events=raw.get("events"),
         signoff=SignoffConfig.from_dict(signoff_raw) if signoff_raw is not None else None,
         proofs=bool(raw.get("proofs", True)),
@@ -151,4 +203,8 @@ def load_config(path: str | Path) -> DeskConfig:
         knowledge=dict(raw.get("knowledge") or {}),
         execution=dict(raw.get("execution") or {}),
         team_file=raw.get("team"),
+        desk_name=desk_name,
+        strategy_name=sel,
+        options_risk=options_risk,
+        mandate=mandate,
     )

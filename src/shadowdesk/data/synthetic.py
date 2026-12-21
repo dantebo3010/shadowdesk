@@ -39,6 +39,27 @@ SAMPLES = {
         "vol": 0.016,
         "seed": 11,
     },
+    "us": {
+        # Illustrative ticker with synthetic prices. Not real quotes.
+        "symbols": {"SPY": 470.0},
+        # 09:30 New York is 14:30 UTC in winter; the sample ignores daylight saving.
+        "start": datetime(2024, 1, 1, 14, 30, tzinfo=UTC),
+        "step": timedelta(days=1),
+        "bars": 250,
+        "weekdays_only": True,
+        "vol": 0.009,
+        "seed": 13,
+    },
+    "india": {
+        # An index level, synthetic. Not the real NIFTY 50.
+        "symbols": {"NIFTY": 21_700.0},
+        "start": datetime(2024, 1, 1, 3, 45, tzinfo=UTC),
+        "step": timedelta(days=1),
+        "bars": 250,
+        "weekdays_only": True,
+        "vol": 0.008,
+        "seed": 17,
+    },
 }
 
 

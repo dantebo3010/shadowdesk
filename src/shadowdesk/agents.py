@@ -70,7 +70,9 @@ def targets_to_orders(
         if abs(diff) < band * ctx.equity:
             continue
         spec = cfg.symbols[sym]
-        qty = spec.round_qty(abs(diff) / price)
+        # Step toward the target in orders the gate's per-order limit allows.
+        cap = cfg.risk.max_order_notional * 0.98
+        qty = spec.round_qty(min(abs(diff), cap) / price)
         if qty <= 0:
             continue
         side = Side.BUY if diff > 0 else Side.SELL
@@ -233,7 +235,8 @@ def build_agent(
     if decisions is not None:
         return RecordedAgent(decisions)
     kind = cfg.strategy.get("kind", "momentum")
-    if kind == "none":
+    if kind in ("none", "options"):
+        # Options structures come from the options sim or from MCP proposals.
         return None
     if kind == "recorded":
         return RecordedAgent(cfg.resolve(cfg.strategy["decisions"]))

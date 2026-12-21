@@ -7,11 +7,19 @@ Every line is one record::
 
 ``actor`` says who or what acted: a person id from ``desk/team.yaml``
 (``human:<id>``), an agent (``agent:<name>``) or the desk itself
-(``system:shadowdesk``). ``hash`` is the SHA-256 of the canonical JSON of
-``seq``, ``ts``, ``kind``, ``actor``, ``data`` and ``prev``; ``prev`` is the
-previous record's ``hash`` (64 zeros for the first record). Changing, removing
-or reordering any line breaks the chain, and :func:`verify_journal` reports
-the first line where it breaks.
+(``system:shadowdesk``).
+
+``hash`` is ``sha256(prev + "|" + canonical_json(event))`` where ``event`` is
+``{seq, ts, kind, actor, data}`` and ``prev`` is the previous record's hash
+(64 zeros for the first record). This is the chain form regulus and
+bondfoundry use, so their verifiers can check a shadowdesk journal too.
+Changing, removing or reordering any line breaks the chain, and
+:func:`verify_journal` reports the first line where it breaks.
+
+The canonical JSON is the RFC 8785 (JCS) form for the values shadowdesk
+writes: object keys sorted, no whitespace, UTF-8 without escaping, floats
+rounded to 10 decimal places with integral floats written as integers,
+NaN and infinity written as null. See docs/architecture.md.
 
 The journal never rewrites a line. Payloads are passed through
 :func:`shadowdesk.secrets.redact` before they are written, so secret-named
@@ -54,6 +62,8 @@ KINDS = frozenset(
         "kill_switch",  # the drawdown kill switch tripped
         "kill_switch_reset",  # a person reset it
         "note",  # free-form operator note
+        "option_fill",  # fills of the legs of an options structure
+        "option_event",  # expiry, exercise, assignment, early assignment
     }
 )
 
@@ -64,7 +74,10 @@ def _normalise(obj: Any) -> Any:
     if isinstance(obj, float):
         if math.isnan(obj) or math.isinf(obj):
             return None
-        return round(obj, FLOAT_DIGITS)
+        r = round(obj, FLOAT_DIGITS)
+        if r == int(r) and abs(r) < 1e15:
+            return int(r)
+        return r
     if isinstance(obj, dict):
         return {str(k): _normalise(v) for k, v in obj.items()}
     if isinstance(obj, list | tuple):
@@ -84,9 +97,11 @@ def sha256_text(text: str) -> str:
 
 
 def record_hash(seq: int, ts: str, kind: str, actor: str, data: Any, prev: str) -> str:
-    return sha256_text(
-        canonical({"seq": seq, "ts": ts, "kind": kind, "actor": actor, "data": data, "prev": prev})
-    )
+    """``sha256(prev + "|" + canonical_json(event))``: the regulus and bondfoundry
+    chain form, so their verifiers can check a shadowdesk journal independently.
+    ``event`` is the record without ``prev`` and ``hash``."""
+    event = {"seq": seq, "ts": ts, "kind": kind, "actor": actor, "data": data}
+    return sha256_text(prev + "|" + canonical(event))
 
 
 @dataclass(frozen=True)
