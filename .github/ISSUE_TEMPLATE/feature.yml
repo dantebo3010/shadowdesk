@@ -1,0 +1,19 @@
+name: Feature or venue request
+description: Suggest a feature, an integration or a new venue
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you would like
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What it would let you do
+  - type: textarea
+    id: terms
+    attributes:
+      label: For a new venue, its API terms
+      description: Link the venue's API terms and say whether they allow third-party software and read-only use (see docs/venues.md).

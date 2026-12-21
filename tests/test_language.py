@@ -15,13 +15,25 @@ BANNED = [
     "set and forget",
     "winning strateg",
     "passive income",
+    "trades for you",
+    "proven strateg",
+    "copy my trades",
+    "signals for subscribers",
+    "fully autonomous",
+    "institutional-grade",
 ]
 EXCLUDED = {"language.md", "regulatory.md", "venue-terms.md", "ecosystem.md"}
 
 
 def public_files():
     files = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
-    return [f for f in files if f.name not in EXCLUDED]
+    files += [ROOT / n for n in ("AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "SECURITY.md")]
+    files += sorted((ROOT / "skills").rglob("*.md")) + sorted((ROOT / "commands").glob("*.md"))
+    files += [
+        ROOT / "integrations" / "m9m" / "README.md",
+        ROOT / "templates" / "venue" / "README.md",
+    ]
+    return [f for f in files if f.name not in EXCLUDED and f.exists()]
 
 
 def test_no_banned_phrases_in_public_text():

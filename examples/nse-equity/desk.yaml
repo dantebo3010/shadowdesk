@@ -1,0 +1,50 @@
+# NSE equity trend desk. Runs OFFLINE on the bundled SYNTHETIC bars (not real
+# prices). Prices are in INR; reports convert to the base currency below.
+#
+# Kite Connect is off. Before you switch data.source to kite, read
+# docs/regulatory.md and Kite's current terms, then set kite.acknowledge_terms
+# yourself. Kite is a paid service under your own key, and it may not allow
+# simulation on its live data.
+desk:
+  name: nse-equity
+  base_currency: INR
+  starting_cash: 1000000      # 10 lakh rupees, a paper book
+  timeframe: 1d
+  bars_per_year: 248
+symbols:
+  NSE:INFY: {venue: nse, qty_step: 1, currency: INR}
+  NSE:TCS: {venue: nse, qty_step: 1, currency: INR}
+  NSE:RELIANCE: {venue: nse, qty_step: 1, currency: INR}
+  NSE:HDFCBANK: {venue: nse, qty_step: 1, currency: INR}
+data:
+  source: csv
+  path: ../data/synthetic_nse_daily.csv
+  # With your own Kite key, after reading the terms:
+  #   source: kite
+  #   offline_path: ../data/synthetic_nse_daily.csv
+kite:
+  acknowledge_terms: false
+costs:
+  fee_bps: 10
+  slippage_bps: 5
+strategy:
+  kind: momentum
+  lookback: 50
+  max_weight: 0.2
+  rebalance_band: 0.05
+  # NSE takes limit orders only from algos; the gate rejects market orders.
+  order_type: limit
+  limit_offset_bps: 25
+risk:
+  symbol_allowlist: [NSE:INFY, NSE:TCS, NSE:RELIANCE, NSE:HDFCBANK]
+  max_position_notional: {default: 250000}
+  max_gross_exposure: 800000
+  max_order_notional: 250000
+  min_order_notional: 1000
+  allow_short: false
+  daily_loss_limit: 0.02
+  max_drawdown: 0.10
+  max_orders_per_second: 2
+  limit_only_venues: [nse, bse]
+  trading_hours:
+    nse: {timezone: Asia/Kolkata, days: [mon, tue, wed, thu, fri], windows: [["09:15", "15:30"]]}

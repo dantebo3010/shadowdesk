@@ -1,0 +1,8 @@
+shadowdesk
+Copyright 2026 Esploro Group
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Optional integrations call other projects when you install them; each keeps
+its own licence. m9m and grite are MIT-licensed projects by neul-labs; the
+node type list in integrations/m9m/node-types.txt is copied from m9m.

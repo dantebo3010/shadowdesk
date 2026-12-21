@@ -1,45 +1,154 @@
-# shadowdesk
+<p align="center">
+  <img src="https://raw.githubusercontent.com/esploro-group/.github/main/profile/assets/logo.svg" alt="" width="88">
+</p>
 
-**A professional trading desk for one trader or a small team.**
+<h1 align="center">shadowdesk</h1>
 
-A research team, a risk desk and a compliance check: for one person, or shared by a small team with clear roles. Your AI agent researches and proposes. Limits that you sign decide. Every strategy proves itself in simulation and shadow before it touches money.
+<p align="center"><b>Trading-desk software for your own account: your agent proposes trades, a fixed risk gate and a mandate you sign decide.</b><br>
+Self-hosted. It runs on your computer, not as a public service.</p>
+
+<p align="center">
+  <a href="docs/">Docs</a> ·
+  <a href="docs/scope.md">What it cannot do</a> ·
+  <a href="docs/install.md">Install</a> ·
+  <a href="docs/modes.md">Modes</a> ·
+  <a href="docs/risk-config.md">Risk limits</a> ·
+  <a href="docs/regulatory.md">Regulatory notes</a>
+</p>
 
 ---
 
-## The pitch
+shadowdesk is a trading desk for one trader or a small team, trading their own
+account. Claude Code, Codex or another agent reads prices and research and
+proposes orders. A fixed, rule-based risk gate checks every proposal against
+limits written in a mandate that you sign, and gives a reason code for every
+rejection. Each strategy moves up a ladder: simulation on past data, then
+shadow (live prices, no orders), then paper (test accounts only), and later
+live. Every proposal, decision and fill goes into a hash-chained journal that
+`shadowdesk verify` can check.
 
-Professional desks don't win on ideas alone. They win on process. Every idea is written down and tested. Every order passes a risk check. Nothing goes live until it has a track record, and when something goes wrong, they can trace why.
+## How it works
 
-Until now that process took a large team. shadowdesk gives it to a solo trader or a small team, working through Claude Code or Codex.
+```mermaid
+flowchart LR
+    A["Agent<br/>Claude Code, Codex, built-in"] -->|proposes orders| G["Risk gate<br/>fixed rules, reason codes"]
+    M["Mandate<br/>limits you sign"] --> G
+    D["Market data<br/>CSV, Parquet, ccxt, Kite, IBKR, Alpaca"] --> A
+    D --> G
+    G -->|accepted| X{"Mode"}
+    X -->|sim| S["Simulated fills<br/>deterministic"]
+    X -->|shadow| W["Recorded only<br/>no order is sent"]
+    X -->|paper| P["Test accounts only<br/>Alpaca paper, IB DU, testnets"]
+    G --> J["Journal<br/>hash-chained JSONL"]
+    S --> J
+    W --> J
+    P --> J
+    J --> R["Reports<br/>Markdown and JSON"]
 
-- **Your agent does the research.** It reads prices, signals, model scores and the event calendar, writes up its reasoning, and proposes trades.
-- **Your rules decide.** A fixed risk gate checks every proposal against limits that you set and sign: position sizes, maximum daily loss, drawdown and allowed markets. The agent cannot go around it.
-- **Strategies earn their way to real money.** Each one climbs a ladder: simulation, then shadow (live prices, no orders), then paper (test accounts), then live. It only moves up when it meets the criteria you set and you approve.
-- **Everything is on the record.** Every idea, decision and order is kept in a tamper-evident journal and a searchable knowledge base, so you can always answer "why did we make that trade?"
-- **Built for small teams too.** Give people roles: researcher, risk and approver. The person who proposes a strategy or mandate can't also approve it (segregation of duties, through closegate). The knowledge base is shared through git, and every journal entry records who or what acted.
-- **It runs on your machine.** No hosted service, no account with us, and your keys never leave your computer.
+    classDef sd fill:#14324f,stroke:#0d2338,color:#fbfaf7
+    classDef you fill:#fbfaf7,stroke:#9c8340,color:#14324f
+    class G,J,S,W,P,R sd
+    class A,M,D you
+```
 
-Works with crypto exchanges (through ccxt), Interactive Brokers and Alpaca, with Zerodha and other brokers on the way. It is built on Esploro's open-source tools for signals, models, event risk and compliance.
+- **sim** is deterministic: the same data and config give the same fills and the same journal.
+- **shadow** never sends an order. It records what the gate would have done on live prices.
+- **paper** only reaches test accounts. A guard refuses any live host or account.
+- **live** is not in v0.1. `shadowdesk live` stops with "live mode lands in v0.2; see docs/automation.md".
 
-## Who it's for
+## Try it in five minutes
 
-- Crypto traders who want automation with real guardrails.
-- Small trading teams, prop desks and small funds that want a shared desk process (research notes, risk limits, four-eyes sign-off and an audit trail) without building one from scratch, for their own account.
-- Anyone who wants to test an idea properly before risking money on it.
+You need [uv](https://docs.astral.sh/uv/). This runs offline, on synthetic data:
 
-## What it is not
+```bash
+git clone https://github.com/esploro-group/shadowdesk
+cd shadowdesk
+make try
+```
 
-- **Not a fund.** It does not manage, pool or hold anyone's money.
-- **Not investment advice.** It does not tell you what to buy, and nothing it produces is a recommendation.
-- **Not a promise of profit.** Trading can lose money, including more than you expect. Simulated and shadow results are hypothetical and do not predict live results.
-- **Not a hosted service.** You run it yourself, and you are responsible for your account, your broker's terms and the rules that apply to you.
+`make try` creates a desk in a temporary folder, runs three example strategies
+in simulation (crypto momentum, equity trend and a NIFTY put spread), runs a
+short shadow replay, writes reports and verifies every journal. It takes under
+a minute. All prices are synthetic and every report says so.
 
-> **Status: early work in progress.** The code is being built now. Simulation, shadow and paper modes come first; live trading follows in v0.2. Nothing here is published to any package registry yet.
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
 
-## Read more
+Then set up your own desk:
 
-- [Language guide](docs/language.md): the words we use about shadowdesk, and the ones we don't.
-- [Regulatory notes](docs/regulatory.md): SEBI's algo trading rules, broker API terms, crypto rules in India and elsewhere. Not legal advice.
+```bash
+uv run shadowdesk init my-desk      # commented config, mandate, team and strategy cards
+cd my-desk
+uv run shadowdesk doctor desk/config.yaml   # what each next step still needs
+uv run shadowdesk sim desk/config.yaml
+```
+
+### Use it from your agent
+
+The repository is private for now, so these need GitHub access to it.
+[docs/install.md](docs/install.md) has every client, with links and a first prompt.
+
+```bash
+uv tool install git+https://github.com/esploro-group/shadowdesk
+claude mcp add --scope user shadowdesk -- uvx --from git+https://github.com/esploro-group/shadowdesk shadowdesk mcp
+codex mcp add shadowdesk -- uvx --from git+https://github.com/esploro-group/shadowdesk shadowdesk mcp
+```
+
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/install-mcp?name=shadowdesk&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJnaXQraHR0cHM6Ly9naXRodWIuY29tL2VzcGxvcm8tZ3JvdXAvc2hhZG93ZGVzayIsInNoYWRvd2Rlc2siLCJtY3AiXX0=)
+
+Then ask: *"Run the shadowdesk tour and walk me through the report."*
+
+The MCP server has read tools and `propose_orders`, which runs the risk gate.
+It has no tool that sends an order.
+
+## What it works with
+
+| Kind | Name | Status in v0.1 |
+|---|---|---|
+| Data | Local CSV and Parquet | Working |
+| Data | Crypto exchanges through ccxt | Working, read-only; [tested exchanges](docs/venues.md) |
+| Data | Zerodha Kite (your own paid key) | Read-only, **off by default**; see [regulatory notes](docs/regulatory.md) |
+| Data | Interactive Brokers through ib_async | Read-only; doctor warns if the Read-Only API setting looks off |
+| Data | Alpaca | Read-only |
+| Paper | Alpaca paper, IB paper (DU accounts), Binance, Bybit and Deribit testnets, OKX demo | Working, test accounts only |
+| Live | Any venue | Not in v0.1; see [automation](docs/automation.md) |
+| Options | Black-Scholes, Black-76, inverse (Deribit), greeks, synthetic chains | Working in sim; [options](docs/options.md) |
+| Esploro | carveout (MiCA market-abuse checks) | Optional, advisory only |
+| Esploro | lexcore (pinned regulation text) | Optional, knowledge items |
+| Esploro | sigc, autoxgb, closegate, regulog, eventindex | Optional; [integrations](docs/integrations.md) |
+| External | m9m (neul-labs) | Example workflows; [m9m](docs/m9m.md) |
+| External | grite (neul-labs) | Planned; [grite](docs/grite.md) |
+
+## What it cannot do
+
+- It cannot place a live order. v0.1 has sim, shadow and paper only.
+- It does not decide what to trade. Your agent or your strategy proposes; the gate only checks limits.
+- It does not know your local rules. You check your broker's terms and the law where you live; [regulatory notes](docs/regulatory.md) is a starting point, not legal advice.
+- Simulated, shadow and paper results are hypothetical. They do not predict live results.
+- It does not manage money for anyone else, and it is not a hosted service.
+
+More in [docs/scope.md](docs/scope.md).
+
+## Docs
+
+- [Install](docs/install.md) and [using it from an agent](docs/agent-use.md)
+- [Architecture](docs/architecture.md), [modes](docs/modes.md) and [automation](docs/automation.md)
+- [Risk limits](docs/risk-config.md), [options](docs/options.md) and [teams](docs/teams.md)
+- [Knowledge base](docs/knowledge.md), [venues](docs/venues.md), [venue terms](docs/venue-terms.md) and [data sources](docs/data-sources.md)
+- [Integrations](docs/integrations.md), [ecosystem](docs/ecosystem.md), [controls](docs/controls.md), [m9m](docs/m9m.md) and [grite](docs/grite.md)
+- [Regulatory notes](docs/regulatory.md) and the [language guide](docs/language.md)
+
+<!-- contributors:start -->
+## Contributors
+
+Thank you to everyone who has contributed:
+
+Want to join them? Pick a [good first issue](https://github.com/esploro-group/shadowdesk/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee), comment to claim it, and see [CONTRIBUTING.md](https://github.com/esploro-group/.github/blob/main/CONTRIBUTING.md).
+Your merged work also counts toward **[Esploro talent](https://github.com/esploro-group/talent)**, the hub where organisations find and hire people who have shipped esploro-group projects.
+<!-- contributors:end -->
+
+## Licence
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ---
 

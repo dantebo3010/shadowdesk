@@ -394,15 +394,17 @@ def mcp(
 @app.command()
 def venues(as_json: JsonOpt = False) -> None:
     """List installed venue adapters (built-in and plug-ins) and their capabilities."""
+    from shadowdesk.terms import AVOID
     from shadowdesk.venues import load_venues, planned_venues
 
     installed = {
         k: v.capabilities.to_dict()  # type: ignore[attr-defined]
         for k, v in sorted(load_venues().items())
     }
-    planned = [p.to_dict() for p in planned_venues()]
+    planned = [p.to_dict() for p in planned_venues() if p.id not in AVOID]
     if as_json:
-        typer.echo(json.dumps({"installed": installed, "planned": planned}, indent=2))
+        out = {"installed": installed, "planned": planned, "avoid": AVOID}
+        typer.echo(json.dumps(out, indent=2))
         return
     for vid, c in installed.items():
         flags = [
@@ -425,6 +427,11 @@ def venues(as_json: JsonOpt = False) -> None:
         f"\nplanned ({len(planned)}): "
         + ", ".join(p["id"] for p in planned)
         + "  (see docs/venues.md)"
+    )
+    typer.echo(
+        f"avoid ({len(AVOID)}): "
+        + ", ".join(sorted(AVOID))
+        + "  (their API terms; see docs/venues.md)"
     )
 
 

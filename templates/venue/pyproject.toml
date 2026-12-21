@@ -1,0 +1,13 @@
+[project]
+name = "shadowdesk-example-venue"
+version = "0.0.1"
+description = "Example read-only venue adapter for shadowdesk"
+requires-python = ">=3.11"
+dependencies = ["shadowdesk"]
+
+[project.entry-points."shadowdesk.venues"]
+example = "shadowdesk_example_venue:ExampleMarketData"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
