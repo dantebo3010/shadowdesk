@@ -1,5 +1,6 @@
 {
   "name": "shadowdesk",
+  "version": "0.1.0",
   "displayName": "shadowdesk",
   "description": "Trading-desk software for your own account, worked from your agent: research and propose through shadowdesk's MCP server, and a fixed risk gate decides. Sim, shadow (no orders) and paper (test accounts only). Starts with an offline tour on synthetic data. Not investment advice.",
   "author": {
@@ -8,5 +9,13 @@
   "homepage": "https://github.com/esploro-group/shadowdesk",
   "repository": "https://github.com/esploro-group/shadowdesk",
   "license": "Apache-2.0",
-  "keywords": ["trading", "risk", "paper-trading", "backtest", "options", "mcp", "audit-log"]
+  "keywords": [
+    "trading",
+    "risk",
+    "paper-trading",
+    "backtest",
+    "options",
+    "mcp",
+    "audit-log"
+  ]
 }

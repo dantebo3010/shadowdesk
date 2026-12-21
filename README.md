@@ -95,6 +95,10 @@ codex mcp add shadowdesk -- uvx --from git+https://github.com/esploro-group/shad
 
 [![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/install-mcp?name=shadowdesk&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJnaXQraHR0cHM6Ly9naXRodWIuY29tL2VzcGxvcm8tZ3JvdXAvc2hhZG93ZGVzayIsInNoYWRvd2Rlc2siLCJtY3AiXX0=)
 
+In Claude Code you can install it as a plugin instead, with its skills and
+commands: `/plugin marketplace add esploro-group/shadowdesk`, then
+`/plugin install shadowdesk@shadowdesk`.
+
 Then ask: *"Run the shadowdesk tour and walk me through the report."*
 
 The MCP server has read tools and `propose_orders`, which runs the risk gate.
