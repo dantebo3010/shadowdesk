@@ -28,6 +28,9 @@ data, then shadow (live prices, no orders), then paper (test accounts only).
 Every proposal, decision and fill goes into a hash-chained journal that
 `shadowdesk verify` can check.
 
+It covers equities, options and crypto: Interactive Brokers, Alpaca and
+Zerodha Kite for stocks and derivatives, and crypto exchanges through ccxt.
+
 ## Terminal demo
 
 <img src="demo/shadowdesk-demo.svg" alt="Terminal session: uv tool install, shadowdesk setup fetching each component at a pinned version, shadowdesk doctor showing every component working, a sim of three strategies with gate decisions and reason codes, journal verification, a knowledge-base search and the MCP tool list" width="100%">
@@ -168,11 +171,11 @@ flowchart LR
 | Kind | Name | Status in v0.1 |
 |---|---|---|
 | Data | Local CSV and Parquet | Working |
-| Data | Crypto exchanges through ccxt | Working, read-only; [tested exchanges](docs/venues.md) |
 | Data | Zerodha Kite (your own paid key) | Read-only, **off by default**; see [regulatory notes](docs/regulatory.md) |
 | Data | Interactive Brokers through ib_async | Read-only; doctor warns if the Read-Only API setting looks off |
 | Data | Alpaca | Read-only |
-| Paper | Alpaca paper, IB paper (DU accounts), Binance, Bybit and Deribit testnets, OKX demo | Working, test accounts only |
+| Data | Crypto exchanges through ccxt | Working, read-only; [tested exchanges](docs/venues.md) |
+| Paper | IB paper (DU accounts), Alpaca paper, Binance, Bybit and Deribit testnets, OKX demo | Working, test accounts only |
 | Live | Any venue | Not in v0.1; see [automation](docs/automation.md) |
 | Options | Black-Scholes, Black-76, inverse (Deribit), greeks, synthetic chains | Working in sim; [options](docs/options.md) |
 | Signals | sigc | Installed by setup; compile check rejects look-ahead |
