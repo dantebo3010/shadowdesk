@@ -81,4 +81,4 @@ What would let shadowdesk use each project more directly:
   so the usual answer is escalate.
 - **lexcore**: container rows carry the empty-text hash.
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

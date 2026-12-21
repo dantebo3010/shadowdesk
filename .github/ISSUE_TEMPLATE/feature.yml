@@ -1,5 +1,5 @@
-name: Feature or venue request
-description: Suggest a feature, an integration or a new venue
+name: Feature request
+description: Suggest a feature or an integration (for a new venue, use "Venue adapter request")
 labels: [enhancement]
 body:
   - type: textarea
@@ -12,8 +12,3 @@ body:
     id: why
     attributes:
       label: What it would let you do
-  - type: textarea
-    id: terms
-    attributes:
-      label: For a new venue, its API terms
-      description: Link the venue's API terms and say whether they allow third-party software and read-only use (see docs/venues.md).

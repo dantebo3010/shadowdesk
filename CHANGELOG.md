@@ -3,7 +3,13 @@
 All notable changes to shadowdesk. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 0.1.0 (Unreleased)
+
+The first public version. shadowdesk runs a trading desk for your own account
+in three modes: sim, shadow (no orders) and paper (broker paper accounts and
+exchange testnets only). Your agent proposes, a fixed risk gate and a mandate
+you sign decide, and the order manager acts. `shadowdesk live` refuses to start
+and exits with code 4; live mode is planned for v0.2. Not investment advice.
 
 ### Added
 
@@ -20,7 +26,6 @@ All notable changes to shadowdesk. The format follows
 - `shadowdesk mcp --list-tools` lists the server's tools over real stdio.
 - `shadowdesk kb export-regllm` writes the desk's lexcore pins as regllm input.
 - A terminal demo (`demo/`, `make demo`) shown in the README.
-
 - Desk modes: deterministic sim, shadow (no orders, ever), paper (test accounts
   only: Alpaca paper, IB DU accounts, Binance, Bybit and Deribit testnets, OKX
   demo). `shadowdesk live` stops with a pointer to docs/automation.md.
@@ -46,6 +51,15 @@ All notable changes to shadowdesk. The format follows
   eventindex, closegate, regulog.
 - m9m example workflows and an optional loopback-only event webhook.
 
+- Community files for the public repository: a claim-first contributing guide,
+  a security policy with private vulnerability reporting, issue templates for
+  bugs, venue adapter requests and docs, a pull request template and
+  CODEOWNERS.
+
 ### Changed
 
 - The esploro-group git sources in `pyproject.toml` are pinned to commits.
+- The README opens with a quick start and what shadowdesk will not do, and
+  every doc ends with the same notice: not investment advice, and you are
+  responsible for your venue's terms and your local rules.
+- Install docs no longer say the repository is private.

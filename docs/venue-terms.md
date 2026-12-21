@@ -504,3 +504,7 @@ Only points that matter to a personal, read-only, self-hosted tool.
 - **OCC ODD page** and **CIRO notice:** both returned HTTP 403; our wording comes from search excerpts.
 - **Hong Kong and Singapore:** no regulator text found on a personal algorithm or retail API use.
 - **FIU-IND status** of Deribit, OKX and Bybit for Indian users.
+
+---
+
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

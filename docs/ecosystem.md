@@ -179,8 +179,8 @@ Each knowledge-base reference item also records `source_repo` and `source_commit
 - **Not encoded:** the order-placement clauses most relevant to an automated desk: spoofing, layering and momentum ignition in Art 91(3)(b)(i)-(iii), and the dominant-position clause in Art 91(3)(a). Their text is in the corpus.
 - **The other packs are not per-trade checks:**
   - `eu-mica-crypto` is about issuer white papers and issuer marketing.
-  - `eu-mica-casp` is about service-provider authorisation and conduct. It matters only if a fund offers crypto services to clients.
-  - `uk-crypto-promotions` and `uk-financial-promotion` matter only if the desk or fund markets to UK consumers or investors.
+  - `eu-mica-casp` is about service-provider authorisation and conduct. It matters only to a firm that offers crypto services to clients, which shadowdesk does not do.
+  - `uk-crypto-promotions` and `uk-financial-promotion` matter only to someone who markets to UK consumers or investors; a desk trading its own account does not.
   - `us-market-access` (15c3-5) is a firm-level broker-dealer attestation and returns `not_applicable` for a desk that is not a broker-dealer. It is still a useful checklist for shadowdesk's own gate.
   - `us-reg-d` covers raising fund capital.
   - `us-rule-144` covers selling restricted securities, which is an edge case.
@@ -1013,3 +1013,7 @@ The other two lists need a published mandate schema or Lean proofs first.
   - eventindex's "tamper-proof" ledger;
   - bondfoundry's "every tool call" gate claim.
 - **Possible bug, not confirmed:** the regulog Datalog parse bug was found by reading the code and has not been run. Confirm it with a test before filing.
+
+---
+
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

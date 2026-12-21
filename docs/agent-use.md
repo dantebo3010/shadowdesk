@@ -42,4 +42,4 @@ with skills for the first run, a morning brief, proposing trades, reviewing a
 shadow session and writing a post-mortem, and `/doctor` and `/try` commands.
 `AGENTS.md` and `CLAUDE.md` tell any agent working in the repository the rules.
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

@@ -78,4 +78,4 @@ calls only real shadowdesk commands and options, and never approves. An
 optional, manually started CI job builds m9m at the pinned commit with
 `go install github.com/neul-labs/m9m/cmd/m9m@de051adb6b645a1df798403598845814017dc1a9`.
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

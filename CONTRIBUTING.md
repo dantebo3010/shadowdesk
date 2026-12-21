@@ -1,8 +1,26 @@
 # Contributing to shadowdesk
 
-Thank you for helping. Start with the organisation's
-[contributing guide](https://github.com/esploro-group/.github/blob/main/CONTRIBUTING.md):
-how to claim an issue, how reviews work, and the code of conduct.
+Thank you for helping. This file covers what is specific to shadowdesk. The
+organisation's [contributing guide](https://github.com/esploro-group/.github/blob/main/CONTRIBUTING.md)
+covers how reviews work and how contributions are credited.
+
+## Claim an issue first
+
+1. Pick an open, unassigned issue. [Good first issues](https://github.com/esploro-group/shadowdesk/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee)
+   are small and self-contained.
+2. Comment on it to claim it, and wait until a maintainer assigns you.
+3. Hold **one open claim at a time** across this repository. Finish or release
+   it before you claim another.
+4. If you go quiet for two weeks, the issue may be reassigned.
+
+Questions about an issue go in the issue. Larger changes, and anything that
+touches the order path or live mode, start with a discussion in the issue
+before any code.
+
+No CLA or DCO sign-off is needed. By opening a pull request you agree that
+your contribution is licensed under Apache-2.0, like the rest of the project.
+The [code of conduct](https://github.com/esploro-group/.github/blob/main/CODE_OF_CONDUCT.md)
+applies everywhere in the project.
 
 ## Set up
 
@@ -35,8 +53,9 @@ make check      # lint, types, tests, plugin check and `make try`
 
 ## Pull requests
 
-One topic per pull request, with tests and a line in `CHANGELOG.md` under
-"Unreleased". CI runs `make lint`, `make typecheck`, `make test`, the plugin
+One topic per pull request, linked to its issue (`Fixes #123`), with tests
+and a line in `CHANGELOG.md` under the top, unreleased version. If a coding agent helped,
+say so; you are still responsible for reading and understanding the change. CI runs `make lint`, `make typecheck`, `make test`, the plugin
 check and `make try` on Python 3.11 to 3.13.
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

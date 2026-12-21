@@ -85,4 +85,4 @@ Keys: `SHADOWDESK_ALPACA_API_KEY` and `_API_SECRET` for data;
 `SHADOWDESK_ALPACA_PAPER_API_KEY` and `_API_SECRET` for paper. Requests are
 paced under Alpaca's 200 a minute.
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

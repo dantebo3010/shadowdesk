@@ -128,4 +128,4 @@ shadowdesk checks it at load time and refuses it if it has an order method.
 Paper or live execution is a separate `Execution` class and needs a
 maintainer's review; open an issue first.
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

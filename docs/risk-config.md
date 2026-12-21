@@ -92,4 +92,4 @@ by `reduce_factor` within `reduce_hours`. The sample dates are illustrative.
 The MCP tool `propose_orders` returns the same codes, so an agent can explain a
 rejection in plain words.
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

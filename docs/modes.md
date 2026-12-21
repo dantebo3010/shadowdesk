@@ -59,4 +59,4 @@ There is no Indian paper venue and no options paper trading in v0.1.
 
 See [automation.md](automation.md) for what live mode will need.
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

@@ -50,4 +50,4 @@ its limits plainly, so nobody relies on it for something it does not do.
 - **It does not manage money for anyone else.** It is not a fund, adviser,
   portfolio manager or broker, and it has no features for clients.
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

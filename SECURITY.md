@@ -7,6 +7,10 @@ Please report security problems privately through GitHub's
 for this repository, not in a public issue. Include what you found, how to
 reproduce it, and what it affects. We aim to reply within a week.
 
+Please do not post exploit details, proof-of-concept code or working keys in
+issues, pull requests or discussions, even after a fix. We will credit you in
+the advisory unless you ask us not to.
+
 Especially important:
 
 - any way for shadowdesk to send an order outside paper test accounts, or in

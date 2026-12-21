@@ -19,13 +19,13 @@ Self-hosted. It runs on your computer, not as a public service.</p>
 
 ---
 
-shadowdesk is a trading desk for one trader or a small team, trading their own
-account. Claude Code, Codex or another agent reads prices and research and
-proposes orders. A fixed, rule-based risk gate checks every proposal against
-limits written in a mandate that you sign, and gives a reason code for every
-rejection. Each strategy moves up a ladder: simulation on past data, then
-shadow (live prices, no orders), then paper (test accounts only), and later
-live. Every proposal, decision and fill goes into a hash-chained journal that
+shadowdesk is software for running a trading desk on your own account, alone
+or with a small team. Claude Code, Codex or another agent reads prices and
+research and proposes orders. A fixed, rule-based risk gate checks every
+proposal against limits written in a mandate that you sign, and gives a reason
+code for every rejection. Each strategy moves up a ladder: simulation on past
+data, then shadow (live prices, no orders), then paper (test accounts only).
+Every proposal, decision and fill goes into a hash-chained journal that
 `shadowdesk verify` can check.
 
 ## Terminal demo
@@ -39,10 +39,37 @@ checks, journal verification, a knowledge-base search and the MCP tools.
 Prices are synthetic. [demo/](demo/) has the script; `make demo` records it
 again.
 
+## Quick start
+
+```bash
+uv tool install --python 3.12 git+https://github.com/esploro-group/shadowdesk
+shadowdesk try                         # offline, synthetic data, under a minute
+shadowdesk setup; shadowdesk doctor   # optional: fetch and check the full stack
+```
+
+You need [uv](https://docs.astral.sh/uv/). Everything installs from public
+GitHub repositories; nothing needs an account or a key.
+
+## What it will not do
+
+- **No live orders in v0.1.** It has sim, shadow and paper (broker paper
+  accounts and exchange testnets) only. `shadowdesk live` exits with code 4.
+- **No decisions for you.** Your agent or your strategy proposes; the gate only
+  checks limits you set.
+- **No advice, and no money for anyone else.** It is not a fund, adviser,
+  broker or hosted service. Simulated, shadow and paper results are
+  hypothetical.
+
+**Not investment advice.** You are responsible for your venue's terms and the
+rules where you live. Venues whose terms need your own check stay off until
+you record that you have read them ([how](docs/venues.md#guards-that-apply-to-every-venue));
+[regulatory notes](docs/regulatory.md) is a starting point, not legal advice.
+More in [docs/scope.md](docs/scope.md).
+
 ## Install
 
-You need [uv](https://docs.astral.sh/uv/) and Python 3.12. The repository is
-private for now, so this needs GitHub access to it.
+You need [uv](https://docs.astral.sh/uv/) and Python 3.12 (uv fetches it if
+it is missing).
 
 ```bash
 uv tool install --python 3.12 git+https://github.com/esploro-group/shadowdesk
@@ -89,7 +116,9 @@ commands: `/plugin marketplace add esploro-group/shadowdesk`, then
 Then ask: *"Run the shadowdesk tour and walk me through the report."*
 
 The MCP server has read tools and `propose_orders`, which runs the risk gate.
-It has no tool that sends an order.
+It has no tool that sends, cancels or replaces an order. Accepted proposals go
+through the order manager: as hypothetical fills in shadow, and to a paper
+account or testnet only if you start the server with `--mode paper`.
 
 ### Without setup
 
@@ -132,7 +161,7 @@ flowchart LR
 - **paper** only reaches test accounts. A guard refuses any live host or account.
 - **live** is not in v0.1. `shadowdesk live` stops with "live mode lands in v0.2; see docs/automation.md".
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**
 
 ## What it works with
 
@@ -154,16 +183,6 @@ flowchart LR
 | Journal | regulus chain format | Built in |
 | External | m9m (neul-labs) | Installed by setup; example workflows, never approves; [m9m](docs/m9m.md) |
 | External | grite (tokenshore) | Installed by setup; signed approvals planned; [grite](docs/grite.md) |
-
-## What it cannot do
-
-- It cannot place a live order. v0.1 has sim, shadow and paper only.
-- It does not decide what to trade. Your agent or your strategy proposes; the gate only checks limits.
-- It does not know your local rules. You check your broker's terms and the law where you live; [regulatory notes](docs/regulatory.md) is a starting point, not legal advice.
-- Simulated, shadow and paper results are hypothetical. They do not predict live results.
-- It does not manage money for anyone else, and it is not a hosted service.
-
-More in [docs/scope.md](docs/scope.md).
 
 ## Docs
 
@@ -189,4 +208,4 @@ Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ---
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

@@ -1,0 +1,50 @@
+name: Venue adapter request
+description: Ask for read-only data or paper support for a broker or exchange
+title: "Venue adapter: "
+labels: [enhancement, "area: venues"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        shadowdesk adds a venue only after reading its API terms. Data adapters are read-only, paper support reaches test accounts only, and v0.1 has no live orders. See docs/venues.md and docs/venue-terms.md, and check the open "Venue adapter:" issues first.
+  - type: input
+    id: venue
+    attributes:
+      label: Venue
+      placeholder: "Broker or exchange name, and the API product"
+    validations:
+      required: true
+  - type: input
+    id: terms
+    attributes:
+      label: Link to the venue's API terms
+    validations:
+      required: true
+  - type: textarea
+    id: terms-summary
+    attributes:
+      label: What the terms say
+      description: Quote the parts on third-party software, personal use, storing data and automated access. Say where you could not find an answer.
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: What you would like
+      options:
+        - Read-only market data
+        - Read-only market data and a paper or testnet account
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: SDK, paper or testnet host, residency limits
+      description: The official SDK, the paper or testnet host if there is one, and any countries the venue excludes.
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Before you post
+      options:
+        - label: I removed keys, tokens and account ids from this request.
+          required: true

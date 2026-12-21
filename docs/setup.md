@@ -11,7 +11,7 @@ versions, and writes a desk that uses all of them. Run it once. After that
 the desk works offline: the sample data is synthetic and bundled, the model
 is trained on your machine, and the regulation text ships inside lexcore.
 
-The repository is private for now, so the install needs GitHub access to it.
+Everything installs from public GitHub repositories, with no account or token.
 Nothing is published to PyPI or any other registry.
 
 ## What setup fetches
@@ -135,4 +135,4 @@ your desk is left alone.
 Your desk and its journals are under `~/.shadowdesk/desk`; journals are kept,
 never deleted, by shadowdesk.
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

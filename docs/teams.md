@@ -62,4 +62,4 @@ flowchart LR
 - A work queue and agent memory shared across machines is planned through grite
   (see [grite.md](grite.md)). Until then, use your usual issue tracker.
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

@@ -45,4 +45,4 @@ the requester, and journalled under the approver's id (see
 run the CLI as a team member's id can approve as them. Use git commit signing
 on the knowledge base if you need more until signed approvals land.
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

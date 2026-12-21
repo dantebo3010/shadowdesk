@@ -1,0 +1,22 @@
+name: Docs
+description: Something in the docs is wrong, unclear, out of date or missing
+labels: [documentation]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Page or section
+      placeholder: "docs/setup.md, 'What setup fetches'"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong or missing
+      description: For a regulatory or venue-terms point, link the source you checked and the date you checked it.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested wording

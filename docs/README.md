@@ -26,4 +26,4 @@ Start with the [README](../README.md) and `make try`. Then:
 | [regulatory.md](regulatory.md) | Regulatory notes. Not legal advice |
 | [language.md](language.md) | The words we use about shadowdesk, and the ones we don't |
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

@@ -1,9 +1,7 @@
 # Install
 
-> **The repository is private for now.** Every command here fetches from
-> GitHub, so it needs an account with access to `esploro-group/shadowdesk` and
-> git credentials (`gh auth login` or an SSH key). Nothing is published to
-> PyPI or any registry.
+> Every command here fetches from public GitHub repositories and needs no
+> account or token. Nothing is published to PyPI or any registry.
 
 You need [uv](https://docs.astral.sh/uv/).
 
@@ -89,4 +87,4 @@ differs unless you pass `--force`.
 | Cursor, VS Code, Windsurf | "Run the shadowdesk tour, then explain the gate's rejections by reason code." |
 | Claude Desktop | "Run the shadowdesk tour and walk me through the report." |
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

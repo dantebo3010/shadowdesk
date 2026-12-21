@@ -2,4 +2,7 @@ blank_issues_enabled: true
 contact_links:
   - name: Security problem
     url: https://github.com/esploro-group/shadowdesk/security/advisories/new
-    about: Please report security problems privately.
+    about: Please report security problems privately, with no exploit details in public.
+  - name: Questions and ideas
+    url: https://github.com/orgs/esploro-group/discussions
+    about: Ask in the esploro-group discussions.

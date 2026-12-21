@@ -73,4 +73,4 @@ shadowdesk kb pin-lexcore CONFIG PROVISION_ID      # needs the lexcore CLI; refu
 shadowdesk review CONFIG ITEM --as bob
 ```
 
-**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**

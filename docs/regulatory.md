@@ -6,7 +6,7 @@
 
 ## The short version
 
-- **shadowdesk v0.1 never sends an order.** It runs in two modes. *Simulation* tests ideas on historical data against a pretend broker. *Shadow* mode watches live prices and writes down what it would have done. Neither mode sends anything to a broker or an exchange.
+- **shadowdesk v0.1 never sends an order to a real-money account.** *Simulation* tests ideas on historical data against a pretend broker. *Shadow* mode watches live prices and writes down what it would have done; it sends nothing. *Paper* mode sends orders only to broker paper accounts and exchange testnets, where no real money moves, and a guard refuses any other host or account. `shadowdesk live` refuses to start.
 - **It is for your own account only.** If you run it for anyone else's money, you need a licence from a regulator such as SEBI in India. shadowdesk is not a fund, not a "hedge fund", not an adviser, and it makes no promise about returns.
 - **India's retail algo trading rules apply when orders are sent.** sim and shadow send none, so the order-side rules do not bite. You still have to follow your data providers' terms (Zerodha, crypto exchanges), and those terms matter a great deal (see [Section 3](#3-zerodha-kite-connect)).
 - **The key number** for India: a retail trader's own algo needs exchange registration only above **10 orders per second, per exchange (per segment)**. Below that, orders still have to carry a generic exchange tag. ([NSE implementation standards, May 2025](https://nsearchives.nseindia.com/content/circulars/INVG67858.pdf))
@@ -214,3 +214,7 @@ Check each item against the build before every release.
 - **The exact NSE operational modalities text (NSE/INVG/69255).** We cite it only as quoted in NSE's own FAQ and later circulars. The original PDF did not download for us.
 - **UAE securities regulator name.** One SCA-hosted page uses the name "Capital Market Authority". We could not confirm whether the SCA has been renamed.
 - **Whether the 10 OPS threshold changes.** NSE says it "may be adjusted by the stock exchanges ... after due notice to the market". We found no change as of 21 December 2026.
+
+---
+
+**Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker. You are responsible for your venue's terms and the rules where you live.**
