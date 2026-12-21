@@ -10,4 +10,6 @@ Quick facts for Claude Code:
   `shadowdesk-review-shadow`, `shadowdesk-post-mortem`) and `/shadowdesk:doctor` and
   `/shadowdesk:try`.
 - First prompt: "Run the shadowdesk tour and walk me through the report."
+- Whole stack: `shadowdesk setup`, then `shadowdesk doctor` (see docs/setup.md); `/shadowdesk:setup`
+  with the plugin.
 - Checks before a commit: `make check`.

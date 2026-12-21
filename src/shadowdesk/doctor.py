@@ -15,11 +15,66 @@ from shadowdesk.secrets import SecretStore
 from shadowdesk.venues import load_venues
 
 
+def stack_report(home: Path | None = None) -> dict[str, Any]:
+    """Every stack component: installed, version, pin, a working check and a fix hint."""
+    import yaml
+
+    from shadowdesk.stack import stack_config, stack_home, status
+
+    rows = [s.to_dict() for s in status(home)]
+    cfg = stack_config(home)
+    desk: dict[str, Any] = {"config": str(cfg), "ok": cfg.is_file()}
+    if cfg.is_file():
+        raw = yaml.safe_load(cfg.read_text(encoding="utf-8")) or {}
+        desk["strategies"] = list(raw.get("strategies") or {})
+    return {
+        "home": str(home or stack_home()),
+        "components": rows,
+        "desk": desk,
+        "ok": all(r["status"] == "ok" for r in rows) and desk["ok"],
+    }
+
+
+MARK = {"ok": "ok  ", "warn": "warn", "missing": "MISS", "broken": "FAIL"}
+
+
+def stack_lines(rep: dict[str, Any]) -> list[str]:
+    """Doctor's text for the stack section: one line per component."""
+    from shadowdesk.stack import tilde
+
+    lines = [
+        f"stack in {tilde(rep['home'])} (pins: shadowdesk/stack.py; install: shadowdesk setup)"
+    ]
+    for r in rep["components"]:
+        lines.append(
+            f"{MARK[r['status']]} {r['component']:10} {r['role']:20} {r['version'][:9]:9} "
+            f"{r['pin'][:8]:8} {r['detail']}"
+        )
+        if r["status"] != "ok" and r["fix"]:
+            lines.append(f"     fix: {r['fix']}")
+    d = rep["desk"]
+    if d["ok"]:
+        lines.append(
+            f"ok   {'desk':10} {tilde(d['config'])} ({len(d.get('strategies', []))} strategies, "
+            "synthetic data, offline)"
+        )
+    else:
+        lines.append(f"MISS {'desk':10} no stack desk yet\n     fix: shadowdesk setup")
+    n = sum(1 for r in rep["components"] if r["status"] == "ok")
+    lines.append(f"stack: {n} of {len(rep['components'])} components working")
+    return lines
+
+
 def run_doctor(
-    config: str | Path | None = None, *, connect: bool = False, inject: dict[str, Any] | None = None
+    config: str | Path | None = None,
+    *,
+    connect: bool = False,
+    inject: dict[str, Any] | None = None,
+    stack: bool = False,
 ) -> dict[str, Any]:
     """Check the install and a config. ``connect`` also talks to gateways and exchanges
-    (read-only calls): the IB gateway, and crypto key permissions."""
+    (read-only calls): the IB gateway, and crypto key permissions. ``stack`` adds the
+    status of every component ``shadowdesk setup`` installs (offline checks)."""
     inject = inject or {}
     checks: list[dict[str, Any]] = []
 
@@ -49,6 +104,8 @@ def run_doctor(
         else str(bad),
     )
     out: dict[str, Any] = {"version": __version__, "checks": checks}
+    if stack:
+        out["stack"] = stack_report()
     if config is not None:
         try:
             cfg = load_config(config)

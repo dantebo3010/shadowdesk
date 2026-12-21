@@ -18,9 +18,13 @@ says what was built.
 | regulog | **Optional.** Proof records via `regulog_core` when installed, same shape otherwise; tested with a fake | `integrations/regulog.py` |
 | eventindex | **Local YAML calendar** by default; eventindex SDK read calls when configured | `integrations/eventindex.py` |
 | governed-by-design | **Cited** in [controls.md](controls.md) | docs |
-| regllm, awesome lists | Not wired | |
-| m9m (external, neul-labs) | **Example workflows** and a loopback-only event webhook; m9m never approves | `integrations/m9m/`, [m9m.md](m9m.md) |
-| grite (external, neul-labs) | **Planned**; design in [grite.md](grite.md) | |
+| regllm | **Export.** `kb export-regllm` writes the desk's lexcore pins as regllm provision files | `integrations/regllm.py` |
+| awesome lists | Not wired | |
+| m9m (external, neul-labs) | **Example workflows** and a loopback-only event webhook; m9m never approves. Built at the pinned commit by `shadowdesk setup` | `integrations/m9m/`, [m9m.md](m9m.md) |
+| grite (external, tokenshore) | **Installed by setup** (release `v0.5.4`); the integration is planned, design in [grite.md](grite.md) | |
+
+`shadowdesk setup` installs every project in this table at a pinned version
+and `shadowdesk doctor` checks each one; see [setup.md](setup.md).
 
 The Parquet market-data cache and RFC 8785 canonical JSON mentioned below are
 not built: v0.1 uses its own documented canonical form (see

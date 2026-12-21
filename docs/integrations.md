@@ -1,6 +1,9 @@
 # Integrations
 
-Every integration is optional: an extra you install, off until you configure
+`shadowdesk setup` installs every integration below at a pinned version and
+writes a desk that uses them (see [setup.md](setup.md)); `shadowdesk doctor`
+shows each one as installed, its version and pin, and whether it works. Each
+is also optional: an extra you can install yourself, off until you configure
 it, and tested with fakes so the test suite needs none of them. "Real API"
 means shadowdesk calls the upstream project's own code when it is installed.
 
@@ -12,11 +15,22 @@ means shadowdesk calls the upstream project's own code when it is installed.
 | [closegate](https://github.com/esploro-group/closegate) | Per-order sign-off (materiality, always-human symbols, no self-confirm); the approval design for promotions | Real `closegate_policy.gate.evaluate` when installed, a local copy of its rules otherwise | shadow, paper | `closegate` (Python 3.12+) |
 | [regulog](https://github.com/esploro-group/regulog) | A proof record per proposal | Real `make_proof_record` and `write_proof` when installed; same JSON shape otherwise | all | `regulog` |
 | [carveout](https://github.com/esploro-group/carveout) | MiCA market-abuse rule pack `eu-mica-market-abuse` on crypto orders | Real `carveout.check`, in process | sim, shadow, paper | `carveout` |
-| [lexcore](https://github.com/esploro-group/lexcore) | Pinned regulation text as knowledge items (id plus SHA-256) | The `lexcore show ID --json` CLI | research | none (lexcore CLI on PATH) |
+| [lexcore](https://github.com/esploro-group/lexcore) | Pinned regulation text as knowledge items (id plus SHA-256) | The `lexcore show ID --json` CLI | research | `lexcore` |
+| [regllm](https://github.com/esploro-group/regllm) | The desk's pinned regulation as regllm provision files | `shadowdesk kb export-regllm`, then `regllm build` | research | `regllm` |
 | regulus, bondfoundry | Journal chain format `sha256(prev | canonical_json)` | Shared format, no code dependency | all | none |
 
-External, not Esploro Group projects: [m9m](m9m.md) (workflows) and
-[grite](grite.md) (work queue, planned).
+External, not Esploro Group projects: [m9m](m9m.md) (workflows; setup builds
+it at the pinned commit) and [grite](grite.md) (work queue; setup installs the
+release, the integration is planned).
+
+## regllm: export what the desk cites
+
+`shadowdesk kb export-regllm CONFIG OUT` writes one regllm provision file per
+lexcore pin in the knowledge base (front matter with jurisdiction, provision
+id, title, source URL, licence and date, then the text). A pin is written only
+if lexcore stored its text, and only if the text still matches the pinned
+SHA-256. `regllm build OUT -o records/` then builds training and test records
+for exactly the provisions the desk relies on.
 
 ## carveout: advisory only
 

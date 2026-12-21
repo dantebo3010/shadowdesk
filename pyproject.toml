@@ -34,14 +34,18 @@ crypto = ["ccxt>=4.3"]
 kite = ["kiteconnect>=5.0"]
 ibkr = ["ib_async>=1.0"]
 parquet = ["pyarrow>=15"]
-# esploro-group integrations. None of them is on PyPI yet, so they come from
-# git (see [tool.uv.sources]). Every integration also works without its extra,
-# through a documented local fallback; see docs/integrations.md.
+# esploro-group integrations. None of them is on PyPI, so they come from git
+# at pinned commits (the uv sources below; the same commits as
+# src/shadowdesk/stack.py, which `shadowdesk setup` installs from). Every
+# integration also works without its extra, through a documented local
+# fallback; see docs/integrations.md and docs/setup.md.
 closegate = ["closegate-policy; python_version >= '3.12'"]
 autoxgb = ["autoxgboost; python_version >= '3.12'"]
 eventindex = ["eventindex-client"]
 regulog = ["regulog-core"]
 carveout = ["carveout"]
+lexcore = ["lexcore"]
+regllm = ["regllm"]
 
 [project.scripts]
 shadowdesk = "shadowdesk.cli:main"
@@ -60,11 +64,13 @@ Issues = "https://github.com/esploro-group/shadowdesk/issues"
 Changelog = "https://github.com/esploro-group/shadowdesk/blob/main/CHANGELOG.md"
 
 [tool.uv.sources]
-closegate-policy = { git = "https://github.com/esploro-group/closegate", subdirectory = "packages/closegate_policy" }
-autoxgboost = { git = "https://github.com/esploro-group/autoxgb" }
-eventindex-client = { git = "https://github.com/esploro-group/eventindex", subdirectory = "sdk/python" }
-carveout = { git = "https://github.com/esploro-group/carveout" }
-regulog-core = { git = "https://github.com/esploro-group/regulog", subdirectory = "packages/regulog-core" }
+closegate-policy = { git = "https://github.com/esploro-group/closegate", rev = "cce5fbc598f05f8b74a5b102b660b9e182684187", subdirectory = "packages/closegate_policy" }
+autoxgboost = { git = "https://github.com/esploro-group/autoxgb", rev = "fbf1f6c4b4c6c06dbac5c64d30a4383160a48f97" }
+eventindex-client = { git = "https://github.com/esploro-group/eventindex", rev = "cea6e3f4357a532ed789bd5eb11bffec073579f6", subdirectory = "sdk/python" }
+carveout = { git = "https://github.com/esploro-group/carveout", rev = "ddf543cb06877033ce845f3f318189995fdd9807" }
+regulog-core = { git = "https://github.com/esploro-group/regulog", rev = "b0fb0da76ccf592eefd9bd69241ffafda7eb833a", subdirectory = "packages/regulog-core" }
+lexcore = { git = "https://github.com/esploro-group/lexcore", rev = "acec464d7f35cf43686af584bf0736e4ae466e08" }
+regllm = { git = "https://github.com/esploro-group/regllm", rev = "0076830aa5071f72e78e48c6e8812f86d45081ef" }
 
 [dependency-groups]
 dev = [
@@ -82,6 +88,11 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/shadowdesk"]
 
+# The m9m example workflows ship in the wheel, so `shadowdesk setup` can copy
+# them next to the desk without a checkout of this repository.
+[tool.hatch.build.targets.wheel.force-include]
+"integrations/m9m" = "shadowdesk/assets/m9m"
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"
@@ -97,7 +108,7 @@ warn_unused_ignores = false
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["ccxt.*", "kiteconnect.*", "pyarrow.*", "closegate_policy.*", "autoxgb.*", "eventindex_client.*", "regulog_core.*", "pysigc.*", "ib_async.*", "carveout.*"]
+module = ["ccxt.*", "kiteconnect.*", "pyarrow.*", "closegate_policy.*", "autoxgb.*", "eventindex_client.*", "regulog_core.*", "pysigc.*", "ib_async.*", "carveout.*", "lexcore.*", "regllm.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

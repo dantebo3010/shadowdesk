@@ -12,7 +12,7 @@ def test_sim_is_deterministic(desk, tmp_path):
     assert a.fills > 0
 
 
-def test_replaying_recorded_decisions_gives_the_same_book(desk, tmp_path):
+def test_rerunning_recorded_decisions_gives_the_same_book(desk, tmp_path):
     cfg = load_config(desk, "crypto-momentum")
     a = run_sim(cfg, tmp_path / "a")
     r = run_sim(cfg, tmp_path / "r", decisions=tmp_path / "a" / "journal.jsonl")

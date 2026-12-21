@@ -1,9 +1,11 @@
 # grite (planned)
 
-[grite](https://github.com/neul-labs/grite) is an MIT-licensed, git-backed
-work tracker by neul-labs: an external project, not part of Esploro Group.
-**No grite integration is built in v0.1.** This page records the design so
-the work can be picked up as issues.
+[grite](https://github.com/tokenshore/grite) is an MIT-licensed, git-backed
+work tracker by tokenshore (it moved there from neul-labs): an external
+project, not part of Esploro Group. `shadowdesk setup` installs the `v0.5.4`
+release, checked against the SHA-256 GitHub publishes, and `shadowdesk doctor`
+checks that it runs. **No grite integration is built in v0.1.** This page
+records the design so the work can be picked up as issues.
 
 ## The boundary
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated, Any
@@ -47,6 +48,7 @@ KiteAck = Annotated[
 
 def default_config(config: Path | None) -> Path:
     """The desk config to use when none is given (the MCP server's one-line install)."""
+    import importlib.util
     import os
 
     if config is not None:
@@ -57,7 +59,12 @@ def default_config(config: Path | None) -> Path:
     local = Path("desk/config.yaml")
     if local.is_file():
         return local
-    home = Path(os.environ.get("SHADOWDESK_HOME", Path.home() / ".shadowdesk"))
+    home = Path(os.environ.get("SHADOWDESK_HOME") or Path.home() / ".shadowdesk")
+    stack = home / "desk" / "stack.yaml"
+    # The stack desk once `shadowdesk setup` has run, if this Python has the stack
+    # (a `uvx` environment does not; it gets the starter desk instead).
+    if stack.is_file() and importlib.util.find_spec("carveout") is not None:
+        return stack
     cfg = home / "desk" / "config.yaml"
     if not cfg.is_file():
         from shadowdesk.scaffold import init_desk
@@ -92,7 +99,7 @@ def sim(
     decisions: Annotated[
         Path | None,
         typer.Option(
-            help="Replay recorded proposals (a decisions JSONL file or an earlier journal)"
+            help="Re-run recorded proposals (a decisions JSONL file or an earlier journal)"
         ),
     ] = None,
     out: Annotated[Path | None, typer.Option(help="Run directory")] = None,
@@ -103,7 +110,7 @@ def sim(
     strategy: StrategyOpt = None,
     as_json: JsonOpt = False,
 ) -> None:
-    """Replay historical bars through the paper broker. Deterministic.
+    """Run historical bars through the paper broker. Deterministic.
 
     On a multi-strategy desk (``shadowdesk init``), runs every strategy unless
     ``--strategy`` picks one; each gets its own run directory under ``--out``."""
@@ -149,9 +156,22 @@ def _sim_one(
         "report": str(md),
         "report_json": str(js),
     }
-    summary["text"] = (
-        f"sim done: {res.proposals} proposals, {res.fills} fills, {res.rejections} not filled\n"
-        f"journal head {res.head[:16]} ({res.records} records)\nreport: {md}"
+    from shadowdesk.integrations.eventindex import load_calendar
+    from shadowdesk.report import run_summary
+
+    cal = (cfg.events or {}).get("calendar")
+    # The options sim does not use the event overlay; the stock and crypto gate does.
+    use_events = cal and cfg.strategy.get("kind") != "options"
+    n_events = len(load_calendar(cfg.resolve(str(cal)))) if use_events else None
+    lines = run_summary(res.run_dir, n_events, cfg.base_currency)
+    summary["summary"] = lines
+    summary["text"] = "\n".join(
+        [
+            f"sim done: {res.proposals} proposals, {res.fills} fills, {res.rejections} not filled",
+            *lines,
+            f"journal head {res.head[:16]} ({res.records} records)",
+            f"report: {md}",
+        ]
     )
     return summary
 
@@ -333,17 +353,22 @@ def doctor(
             help="Also connect (read-only) to the IB gateway and check crypto key permissions"
         ),
     ] = False,
+    stack: Annotated[
+        bool, typer.Option(help="Also check every stack component (what setup installs)")
+    ] = True,
     as_json: JsonOpt = False,
 ) -> None:
-    """Check the install, the read-only guard and (optionally) a desk config."""
-    from shadowdesk.doctor import run_doctor
+    """Check the install, the read-only guard, the stack and (optionally) a desk config."""
+    from shadowdesk.doctor import run_doctor, stack_lines
 
-    res = run_doctor(config, connect=connect)
+    res = run_doctor(config, connect=connect, stack=stack)
     lines = [
         f"{'ok  ' if c['ok'] else 'FAIL'} {c['check']}: {c['detail']}"
         + (f"\n     fix: {c['fix']}" if not c["ok"] and c["fix"] else "")
         for c in res["checks"]
     ]
+    if "stack" in res:
+        lines += stack_lines(res["stack"])
     if "integrations" in res:
         lines.append(
             "integrations: " + ", ".join(f"{k}={v}" for k, v in res["integrations"].items())
@@ -373,15 +398,30 @@ def mcp(
     kite_terms: KiteAck = False,
     mode: Annotated[str, typer.Option(help="shadow (default) or paper")] = "shadow",
     strategy: StrategyOpt = None,
+    list_tools: Annotated[
+        bool,
+        typer.Option(
+            "--list-tools",
+            help="Start the server on stdio as an MCP client would, list its tools and stop",
+        ),
+    ] = False,
 ) -> None:
     """Run the MCP server on stdio (for Claude Code, Codex and other MCP clients)."""
-    from shadowdesk.mcp_server import serve
+    from shadowdesk.mcp_server import list_tools_over_stdio, serve
 
     m = Mode(mode)
     if m not in (Mode.SHADOW, Mode.PAPER):
         typer.echo("the MCP server runs in shadow or paper mode", err=True)
         raise typer.Exit(2)
-    cfg = load_config(default_config(config), strategy)
+    path = default_config(config)
+    if list_tools:
+        tools = list_tools_over_stdio(path, strategy)
+        typer.echo(f"shadowdesk MCP server on stdio: {len(tools)} tools ({path.name})")
+        for t in tools:
+            typer.echo(f"  {t['name']:20} {t['kind']:8} {t['title']}")
+        typer.echo("None of them sends an order: propose_orders goes through the risk gate.")
+        return
+    cfg = load_config(path, strategy)
     serve(
         cfg,
         run_dir or cfg.default_run_dir(m.value),
@@ -541,6 +581,31 @@ def kb_pin_lexcore(
     typer.echo(f"pinned {provision_id} as {item.id} ({item.path})")
 
 
+@kb_app.command("export-regllm")
+def kb_export_regllm(
+    config: ConfigArg,
+    out: Annotated[Path, typer.Argument(help="Directory for regllm provision files")],
+) -> None:
+    """Write the desk's pinned regulation (lexcore pins) as regllm provision files.
+
+    Then `regllm build OUT -o records/` turns them into source-traceable training
+    and test records. Only pins whose text lexcore may store are written."""
+    from shadowdesk.integrations.regllm import export_pins
+    from shadowdesk.knowledge import KnowledgeBase
+
+    cfg = load_config(config)
+    res = export_pins(KnowledgeBase(cfg.knowledge_dir()), out)
+    typer.echo(f"wrote {len(res['written'])} provision files to {out}")
+    for skipped, why in res["skipped"].items():
+        typer.echo(f"  skipped {skipped}: {why}")
+    if res["written"]:
+        from shadowdesk.stack import tilde, which
+
+        exe = which("regllm")
+        regllm = tilde(exe) if exe else "regllm (shadowdesk setup installs it)"
+        typer.echo(f"next: {regllm} build {out} -o {out.parent / 'regllm-records'}")
+
+
 def _approve(
     cfg: Any, item_id: str, as_person: str | None, solo: bool, what: str, fields: dict[str, Any]
 ) -> None:
@@ -688,6 +753,57 @@ def try_cmd(
     res = run_try(target, echo=(lambda _m: None) if as_json else typer.echo)
     if as_json:
         typer.echo(json.dumps(res, indent=2, default=str))
+    if not res["ok"]:
+        raise typer.Exit(1)
+
+
+@app.command()
+def setup(
+    only: Annotated[
+        str | None, typer.Option(help="Comma-separated components to install (default: all)")
+    ] = None,
+    skip: Annotated[
+        str | None, typer.Option(help="Comma-separated components to leave out")
+    ] = None,
+    print_only: Annotated[
+        bool,
+        typer.Option("--print", help="Show what would be fetched, and its pins; fetch nothing"),
+    ] = False,
+    desk: Annotated[
+        bool, typer.Option(help="Also write the stack desk (desk/stack.yaml) after installing")
+    ] = True,
+    as_json: JsonOpt = False,
+) -> None:
+    """Fetch every stack component at its pinned version and wire them into a desk.
+
+    Python packages come from GitHub at pinned commits, sigc and m9m are built
+    from pinned commits, grite (and m9m without Go) are release files checked
+    against their SHA-256. Run once after installing; everything after runs
+    offline. Never asks for or stores a key."""
+    from shadowdesk.stack import SetupError, selected, stack_home
+    from shadowdesk.stackdesk import run_setup
+
+    o = [x.strip() for x in only.split(",") if x.strip()] if only else None
+    k = [x.strip() for x in skip.split(",") if x.strip()] if skip else None
+    try:
+        comps = selected(o, k)
+    except SetupError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    home = stack_home()
+    if print_only:
+        for c in comps:
+            where = c.spec() if c.kind == "python" else f"github.com/{c.repo} {c.rev}"
+            if c.kind == "release" or c.assets:
+                where += " (release sha256 pinned per platform)"
+            typer.echo(f"{c.name:10} {c.kind:8} {where}")
+        typer.echo(f"into: {home} (and this Python: {sys.executable})")
+        return
+    res = run_setup(
+        home, only=o, skip=k, desk=desk, echo=(lambda _m: None) if as_json else typer.echo
+    )
+    if as_json:
+        typer.echo(json.dumps(res, indent=2))
     if not res["ok"]:
         raise typer.Exit(1)
 

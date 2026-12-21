@@ -7,6 +7,20 @@ All notable changes to shadowdesk. The format follows
 
 ### Added
 
+- `shadowdesk setup`: installs sigc, eventindex, autoxgb, carveout, regulog,
+  lexcore, closegate, regllm, ccxt, m9m and grite from GitHub at pinned
+  commits or SHA-256-checked releases, and writes `desk/stack.yaml`, a desk
+  that uses all of them offline (a sigc signal, an autoxgb model trained on the
+  synthetic bars, lexcore pins, carveout, regulog, closegate sign-off in
+  shadow, the m9m workflows). Never asks for a key.
+- `shadowdesk doctor` shows every stack component: installed, version, pin, a
+  working check and a one-line fix.
+- `shadowdesk sim` prints what fed the proposals, the gate's decisions by
+  reason code, the regulatory checks, and the first options proposal.
+- `shadowdesk mcp --list-tools` lists the server's tools over real stdio.
+- `shadowdesk kb export-regllm` writes the desk's lexcore pins as regllm input.
+- A terminal demo (`demo/`, `make demo`) shown in the README.
+
 - Desk modes: deterministic sim, shadow (no orders, ever), paper (test accounts
   only: Alpaca paper, IB DU accounts, Binance, Bybit and Deribit testnets, OKX
   demo). `shadowdesk live` stops with a pointer to docs/automation.md.
@@ -31,3 +45,7 @@ All notable changes to shadowdesk. The format follows
 - Optional integrations: carveout (advisory), lexcore, sigc, autoxgb,
   eventindex, closegate, regulog.
 - m9m example workflows and an optional loopback-only event webhook.
+
+### Changed
+
+- The esploro-group git sources in `pyproject.toml` are pinned to commits.

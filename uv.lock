@@ -377,7 +377,7 @@ wheels = [
 [[package]]
 name = "autoxgboost"
 version = "0.5.0"
-source = { git = "https://github.com/esploro-group/autoxgb#6baeca23f26bfb0b3b274cf0aae9572af4c5d5cd" }
+source = { git = "https://github.com/esploro-group/autoxgb?rev=fbf1f6c4b4c6c06dbac5c64d30a4383160a48f97#fbf1f6c4b4c6c06dbac5c64d30a4383160a48f97" }
 dependencies = [
     { name = "fastapi" },
     { name = "fastworker" },
@@ -415,7 +415,7 @@ wheels = [
 [[package]]
 name = "carveout"
 version = "0.1.0"
-source = { git = "https://github.com/esploro-group/carveout#ddf543cb06877033ce845f3f318189995fdd9807" }
+source = { git = "https://github.com/esploro-group/carveout?rev=ddf543cb06877033ce845f3f318189995fdd9807#ddf543cb06877033ce845f3f318189995fdd9807" }
 dependencies = [
     { name = "mcp" },
     { name = "pydantic" },
@@ -664,7 +664,7 @@ wheels = [
 [[package]]
 name = "closegate-policy"
 version = "0.1.0"
-source = { git = "https://github.com/esploro-group/closegate?subdirectory=packages%2Fclosegate_policy#96ede5c6ff2a09f2bc85d9c28fed13f437da5a1c" }
+source = { git = "https://github.com/esploro-group/closegate?subdirectory=packages%2Fclosegate_policy&rev=cce5fbc598f05f8b74a5b102b660b9e182684187#cce5fbc598f05f8b74a5b102b660b9e182684187" }
 dependencies = [
     { name = "babel" },
     { name = "holidays" },
@@ -917,7 +917,7 @@ wheels = [
 [[package]]
 name = "eventindex-client"
 version = "0.1.0"
-source = { git = "https://github.com/esploro-group/eventindex?subdirectory=sdk%2Fpython#cea6e3f4357a532ed789bd5eb11bffec073579f6" }
+source = { git = "https://github.com/esploro-group/eventindex?subdirectory=sdk%2Fpython&rev=cea6e3f4357a532ed789bd5eb11bffec073579f6#cea6e3f4357a532ed789bd5eb11bffec073579f6" }
 
 [[package]]
 name = "exchange-calendars"
@@ -1493,6 +1493,14 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d5/9f/6160e95f3934026194dc7a0b5c78fe5c6e74761830ddea3e9cfc38e3f983/korean_lunar_calendar-0.4.0.tar.gz", hash = "sha256:be56f27bc0594fdbbdf7bbe00f504a9f929a31e311bd7d9bb93561b645afade7", size = 13425, upload-time = "2026-06-15T14:19:57.163Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c1/88/f56033b09fdca5c8c5e5fc2f3513950a05cd62caa9bd8e6d2750a887c86e/korean_lunar_calendar-0.4.0-py3-none-any.whl", hash = "sha256:c042e20de0bb702add6bec8d0f6da1ea8d3b170838e63846f70420cf341fe4e7", size = 11323, upload-time = "2026-06-15T14:19:56.089Z" },
+]
+
+[[package]]
+name = "lexcore"
+version = "0.1.0"
+source = { git = "https://github.com/esploro-group/lexcore?rev=acec464d7f35cf43686af584bf0736e4ae466e08#acec464d7f35cf43686af584bf0736e4ae466e08" }
+dependencies = [
+    { name = "pydantic" },
 ]
 
 [[package]]
@@ -3068,9 +3076,17 @@ wheels = [
 ]
 
 [[package]]
+name = "regllm"
+version = "0.1.0"
+source = { git = "https://github.com/esploro-group/regllm?rev=0076830aa5071f72e78e48c6e8812f86d45081ef#0076830aa5071f72e78e48c6e8812f86d45081ef" }
+dependencies = [
+    { name = "pyyaml" },
+]
+
+[[package]]
 name = "regulog-core"
 version = "0.3.0"
-source = { git = "https://github.com/esploro-group/regulog?subdirectory=packages%2Fregulog-core#92d9dea49840274ed67e09d9e7d774767adffa58" }
+source = { git = "https://github.com/esploro-group/regulog?subdirectory=packages%2Fregulog-core&rev=b0fb0da76ccf592eefd9bd69241ffafda7eb833a#b0fb0da76ccf592eefd9bd69241ffafda7eb833a" }
 dependencies = [
     { name = "pydantic" },
     { name = "structlog" },
@@ -3432,8 +3448,14 @@ ibkr = [
 kite = [
     { name = "kiteconnect" },
 ]
+lexcore = [
+    { name = "lexcore" },
+]
 parquet = [
     { name = "pyarrow" },
+]
+regllm = [
+    { name = "regllm" },
 ]
 regulog = [
     { name = "regulog-core" },
@@ -3450,21 +3472,23 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "autoxgboost", marker = "python_full_version >= '3.12' and extra == 'autoxgb'", git = "https://github.com/esploro-group/autoxgb" },
-    { name = "carveout", marker = "extra == 'carveout'", git = "https://github.com/esploro-group/carveout" },
+    { name = "autoxgboost", marker = "python_full_version >= '3.12' and extra == 'autoxgb'", git = "https://github.com/esploro-group/autoxgb?rev=fbf1f6c4b4c6c06dbac5c64d30a4383160a48f97" },
+    { name = "carveout", marker = "extra == 'carveout'", git = "https://github.com/esploro-group/carveout?rev=ddf543cb06877033ce845f3f318189995fdd9807" },
     { name = "ccxt", marker = "extra == 'crypto'", specifier = ">=4.3" },
-    { name = "closegate-policy", marker = "python_full_version >= '3.12' and extra == 'closegate'", git = "https://github.com/esploro-group/closegate?subdirectory=packages%2Fclosegate_policy" },
-    { name = "eventindex-client", marker = "extra == 'eventindex'", git = "https://github.com/esploro-group/eventindex?subdirectory=sdk%2Fpython" },
+    { name = "closegate-policy", marker = "python_full_version >= '3.12' and extra == 'closegate'", git = "https://github.com/esploro-group/closegate?subdirectory=packages%2Fclosegate_policy&rev=cce5fbc598f05f8b74a5b102b660b9e182684187" },
+    { name = "eventindex-client", marker = "extra == 'eventindex'", git = "https://github.com/esploro-group/eventindex?subdirectory=sdk%2Fpython&rev=cea6e3f4357a532ed789bd5eb11bffec073579f6" },
     { name = "ib-async", marker = "extra == 'ibkr'", specifier = ">=1.0" },
     { name = "kiteconnect", marker = "extra == 'kite'", specifier = ">=5.0" },
+    { name = "lexcore", marker = "extra == 'lexcore'", git = "https://github.com/esploro-group/lexcore?rev=acec464d7f35cf43686af584bf0736e4ae466e08" },
     { name = "mcp", specifier = ">=2.3,<3" },
     { name = "pyarrow", marker = "extra == 'parquet'", specifier = ">=15" },
     { name = "pyyaml", specifier = ">=6.0" },
-    { name = "regulog-core", marker = "extra == 'regulog'", git = "https://github.com/esploro-group/regulog?subdirectory=packages%2Fregulog-core" },
+    { name = "regllm", marker = "extra == 'regllm'", git = "https://github.com/esploro-group/regllm?rev=0076830aa5071f72e78e48c6e8812f86d45081ef" },
+    { name = "regulog-core", marker = "extra == 'regulog'", git = "https://github.com/esploro-group/regulog?subdirectory=packages%2Fregulog-core&rev=b0fb0da76ccf592eefd9bd69241ffafda7eb833a" },
     { name = "typer", specifier = ">=0.12" },
     { name = "tzdata", marker = "sys_platform == 'win32'", specifier = ">=2024.1" },
 ]
-provides-extras = ["crypto", "kite", "ibkr", "parquet", "closegate", "autoxgb", "eventindex", "regulog", "carveout"]
+provides-extras = ["crypto", "kite", "ibkr", "parquet", "closegate", "autoxgb", "eventindex", "regulog", "carveout", "lexcore", "regllm"]
 
 [package.metadata.requires-dev]
 dev = [

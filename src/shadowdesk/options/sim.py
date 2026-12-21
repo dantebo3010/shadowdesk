@@ -106,7 +106,7 @@ def run_options_sim(cfg: DeskConfig, run_dir: Path, *, replace: bool = False) ->
 
     path = cfg.data.get("path") or cfg.data.get("offline_path")
     if not path:
-        raise ValueError("the options sim replays local underlying bars: set data.path")
+        raise ValueError("the options sim runs on local underlying bars: set data.path")
     if run_dir.exists() and any(run_dir.iterdir()):
         if not replace:
             raise FileExistsError(f"{run_dir} already has a run; pass --replace or --out")

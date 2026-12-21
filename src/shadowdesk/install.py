@@ -298,8 +298,9 @@ def vscode_web_link() -> str:
 M9M_TEXT = """\
 m9m (github.com/neul-labs/m9m) runs shadowdesk on a schedule.
 
-1. Import the workflows in integrations/m9m/ (see docs/m9m.md for the exact
-   import command for your m9m version).
+1. Import the workflows in integrations/m9m/, or in ~/.shadowdesk/m9m/ after
+   `shadowdesk setup`, which also builds m9m at the pinned commit (see
+   docs/m9m.md for the exact import command for your m9m version).
 2. Register shadowdesk's MCP server next to m9m's in your agent tool:
      {one_line}
 3. m9m never approves anything: approvals stay in the shadowdesk CLI with

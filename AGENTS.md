@@ -11,8 +11,10 @@ server has no execution tool, and the CLI's `paper` mode reaches test accounts o
 
 ## Install
 
-- MCP server: `uvx --from git+https://github.com/esploro-group/shadowdesk shadowdesk mcp`
-- CLI: `uv tool install git+https://github.com/esploro-group/shadowdesk`
+- CLI with the whole stack: `uv tool install --python 3.12 git+https://github.com/esploro-group/shadowdesk`,
+  then `shadowdesk setup` (every component at a pinned version) and `shadowdesk doctor`.
+- MCP server after setup: `shadowdesk mcp`. Without installing:
+  `uvx --from git+https://github.com/esploro-group/shadowdesk shadowdesk mcp` (no stack).
 - Other clients: `shadowdesk install --list`, and docs/install.md.
 
 ## Without MCP
@@ -24,7 +26,9 @@ Run the CLI and read its JSON (`--json` on most commands):
 - `shadowdesk sim desk/config.yaml` simulates every strategy.
 - `shadowdesk shadow desk/config.yaml --offline --cycles 5` rehearses shadow mode.
 - `shadowdesk report RUN_DIR` and `shadowdesk verify RUN_DIR` write and check results.
-- `shadowdesk doctor desk/config.yaml` lists what shadow on real data and paper need.
+- `shadowdesk doctor desk/config.yaml` lists what shadow on real data and paper need, and
+  every stack component's status with a fix.
+- `shadowdesk sim ~/.shadowdesk/desk/stack.yaml` runs the stack desk (after setup).
 
 ## Rules for agents
 

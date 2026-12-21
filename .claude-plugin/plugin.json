@@ -1,7 +1,6 @@
 {
   "name": "shadowdesk",
   "version": "0.1.0",
-  "displayName": "shadowdesk",
   "description": "Trading-desk software for your own account, worked from your agent: research and propose through shadowdesk's MCP server, and a fixed risk gate decides. Sim, shadow (no orders) and paper (test accounts only). Starts with an offline tour on synthetic data. Not investment advice.",
   "author": {
     "name": "Esploro Group"

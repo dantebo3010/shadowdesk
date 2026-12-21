@@ -26,7 +26,6 @@ from __future__ import annotations
 import ast
 import importlib
 import math
-import shutil
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -206,7 +205,9 @@ def compile_check(
             "via": "pysigc",
             "nodes": getattr(compiled, "nodes", None),
         }
-    exe = sigc_bin or shutil.which("sigc")
+    from shadowdesk.stack import which
+
+    exe = sigc_bin or which("sigc")
     if exe:
         proc = subprocess.run(
             [exe, "compile", str(program.path)],

@@ -16,8 +16,9 @@ description: Run shadowdesk's offline tour and explain it. Use when the user has
    - for the options strategy, the risk disclosure that was shown, and that only defined-risk
      structures are allowed by default;
    - that "journal OK" means the hash chain checked out, so nothing was changed afterwards.
-3. Say what comes next: `shadowdesk init` for their own desk, `shadowdesk doctor` for what shadow
-   on real data and paper need.
+3. Say what comes next: `shadowdesk setup` installs the whole stack (signals, events, models,
+   the regulatory checks, m9m and grite) at pinned versions, then `shadowdesk doctor` shows each
+   component and what shadow on real data and paper need; `shadowdesk init` makes another desk.
 
 Never present any number as a prediction or a recommendation. End with: "Not investment advice.
 Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or

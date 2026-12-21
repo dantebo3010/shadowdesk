@@ -324,3 +324,99 @@ def write_report(run_dir: str | Path, *, day: date | None = None) -> tuple[Path,
     md.write_text(render_markdown(rep), encoding="utf-8")
     js.write_text(json.dumps(rep, indent=2, sort_keys=True), encoding="utf-8")
     return md, js
+
+
+def run_summary(run_dir: Path, events: int | None = None, currency: str = "") -> list[str]:
+    """A few plain lines on a run: what fed the proposals, what the gate decided,
+    and which regulatory checks ran. Read from the journal only."""
+    proposals: list[dict[str, Any]] = []
+    outcomes: Counter[str] = Counter()
+    verdicts: Counter[str] = Counter()
+    proofs: Counter[str] = Counter()
+    pack, cited = "", ""
+    first_option: tuple[dict[str, Any], dict[str, Any]] | None = None
+    option_prop: dict[str, Any] | None = None
+    for r in read_journal(Path(run_dir) / "journal.jsonl"):
+        if r.kind == "proposal":
+            proposals.append(r.data)
+            if "structure" in r.data and option_prop is None:
+                option_prop = r.data
+        elif r.kind == "decision":
+            d = r.data
+            outcomes[str(d.get("reason") if d.get("outcome") != "accept" else "accept")] += 1
+            if option_prop is not None and first_option is None and "structure_id" in d:
+                first_option = (option_prop, d)
+        elif r.kind == "compliance":
+            verdicts[str(r.data.get("verdict"))] += 1
+            pack = str(r.data.get("pack", ""))
+            findings = (r.data.get("record") or {}).get("findings") or []
+            if findings and not cited:
+                c = (findings[0].get("cites") or [{}])[0]
+                cited = str(c.get("id") or "")
+        elif r.kind == "proof":
+            proofs[str(r.data.get("engine"))] += 1
+    lines: list[str] = []
+    feeds: list[str] = []
+    ev = (proposals[0].get("evidence") or {}) if proposals else {}
+    if "sigc" in ev:
+        s = ev["sigc"]
+        comp = s.get("compile") or {}
+        how = f"compiled by {comp['via']}" if comp.get("checked") else "not compiled (no sigc)"
+        feeds.append(
+            f"sigc signal {s.get('signal')} ({s.get('file')} {str(s.get('sha256'))[:8]}, {how})"
+        )
+    if "model" in ev:
+        m = ev["model"]
+        feeds.append(f"autoxgb model {m.get('model_id')} (card {str(m.get('card_sha256'))[:8]})")
+    if option_prop is not None:
+        feeds.append(
+            f"options template {option_prop['structure'].get('name')} on a synthetic chain"
+        )
+    if events:
+        feeds.append(f"event calendar ({events} events)")
+    if feeds:
+        lines.append("  inputs:     " + "; ".join(feeds))
+    if outcomes:
+        acc = outcomes.pop("accept", 0)
+        n_rej = sum(outcomes.values())
+        rej = ", ".join(f"{k} {v}" for k, v in sorted(outcomes.items()))
+        what = "structures" if option_prop is not None else "orders"
+        lines.append(
+            f"  risk gate:  {acc} {what} accepted, {n_rej} rejected" + (f": {rej}" if rej else "")
+        )
+    reg: list[str] = []
+    if verdicts:
+        vs = ", ".join(f"{k} {v}" for k, v in sorted(verdicts.items()))
+        reg.append(f"carveout {pack}: {vs} (advisory)" + (f", citing {cited}" if cited else ""))
+    more: list[str] = []
+    if proofs:
+        more += [f"{v} regulog proof records ({k})" for k, v in sorted(proofs.items())]
+    pins = {
+        c["id"]
+        for p in proposals[:1]
+        for c in (p.get("citations") or [])
+        if str(c.get("id", "")).startswith("lexcore-")
+    }
+    if pins:
+        more.append(f"{len(pins)} lexcore pins cited by every proposal")
+    if more:
+        reg.append("; ".join(more))
+    for i, text in enumerate(reg):
+        lines.append(("  regulatory: " if i == 0 else " " * 14) + text)
+    if first_option is not None:
+        prop, dec = first_option
+        legs = prop["structure"].get("legs") or []
+        desc = " / ".join(
+            f"{'sell' if lg['quantity'] < 0 else 'buy'} {lg['contract']['strike']:g}"
+            f"{lg['contract']['right'][0].upper()}"
+            for lg in legs
+        )
+        exp = legs[0]["contract"]["expiry"] if legs else "?"
+        ml = (dec.get("metrics") or {}).get("max_loss")
+        loss = f"; max loss {ml:,.2f} {currency}".rstrip() if isinstance(ml, int | float) else ""
+        lines.append(
+            f"  first options proposal: {prop['structure'].get('name')} "
+            f"{legs[0]['contract']['underlying'] if legs else ''} {exp}, {desc}{loss}; "
+            f"gate: {dec.get('outcome')} ({dec.get('reason')})"
+        )
+    return lines

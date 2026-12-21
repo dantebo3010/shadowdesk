@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import os
 from pathlib import Path
 from typing import Any
 
@@ -59,6 +60,9 @@ class AutoxgbScorer:
         self.root = Path(root)
         self.model_id = model_id
         if workspace is None:
+            # Scoring a handful of rows per bar: one thread is fastest, and keeps a
+            # sim from occupying every core. Set before xgboost loads.
+            os.environ.setdefault("OMP_NUM_THREADS", "1")
             try:
                 from autoxgb.workspace import Workspace
             except ImportError as exc:

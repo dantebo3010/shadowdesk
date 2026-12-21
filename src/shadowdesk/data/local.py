@@ -77,7 +77,7 @@ def load_bars(path: str | Path) -> dict[str, list[Bar]]:
 
 @register_adapter("csv")
 class LocalBars:
-    """Read-only bars from a file. ``cursor`` limits what is visible (for replays)."""
+    """Read-only bars from a file. ``cursor`` limits what is visible (for step-by-step runs)."""
 
     name = "csv"
     capabilities = VenueCapabilities(

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import importlib.util
-import shutil
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -241,13 +240,15 @@ def citations(cfg: DeskConfig, extra_ids: list[str] | None = None) -> list[dict[
 def integration_status(cfg: DeskConfig | None = None) -> dict[str, Any]:
     """Which engine each integration will use. No network calls."""
 
+    from shadowdesk.stack import which
+
     def have(mod: str) -> bool:
         return importlib.util.find_spec(mod) is not None
 
     return {
         "sigc": "pysigc"
         if have("pysigc")
-        else ("sigc-cli" if shutil.which("sigc") else "not installed (reference evaluator only)"),
+        else ("sigc-cli" if which("sigc") else "not installed (reference evaluator only)"),
         "autoxgb": "installed" if have("autoxgb") else "not installed",
         "eventindex": "installed" if have("eventindex_client") else "not installed",
         "closegate": "closegate_policy" if have("closegate_policy") else "shadowdesk-local",

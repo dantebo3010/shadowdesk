@@ -1,8 +1,8 @@
 """Pin lexcore provisions as knowledge items (``shadowdesk kb pin-lexcore``).
 
-Runs ``lexcore show ID --json`` (install lexcore with
-``uv tool install git+https://github.com/esploro-group/lexcore``) and writes a
-draft ``artefact`` item of type ``lexcore-pin`` holding the provision id, its
+Runs ``lexcore show ID --json`` (``shadowdesk setup`` installs lexcore at a
+pinned commit) and writes a draft ``artefact`` item of type ``lexcore-pin``
+holding the provision id, its
 upstream hash (``lexcore-sha256:<hex>``, SHA-256 of the whitespace-collapsed
 text), ``as_of``, licence and source URL. The verbatim text is stored only
 when lexcore says ``store_text`` is true.
@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 from collections.abc import Callable
 from typing import Any
@@ -29,11 +28,11 @@ class LexcoreError(ValueError):
 
 
 def _run_lexcore(provision_id: str) -> dict[str, Any]:
-    exe = shutil.which("lexcore")
+    from shadowdesk.stack import which
+
+    exe = which("lexcore")
     if exe is None:
-        raise LexcoreError(
-            "lexcore is not installed: uv tool install git+https://github.com/esploro-group/lexcore"
-        )
+        raise LexcoreError("lexcore is not installed: run shadowdesk setup")
     res = subprocess.run(
         [exe, "show", provision_id, "--json"],
         capture_output=True,

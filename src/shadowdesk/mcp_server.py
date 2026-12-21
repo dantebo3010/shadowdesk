@@ -454,6 +454,36 @@ def build_server(svc: DeskService) -> MCPServer:
     return app
 
 
+def list_tools_over_stdio(config: Path, strategy: str | None = None) -> list[dict[str, str]]:
+    """Start ``shadowdesk mcp`` as a subprocess, list its tools over stdio, stop it.
+
+    This is the same path Claude Code, Codex and other MCP clients take."""
+    import sys
+
+    import anyio
+    from mcp.client import Client
+    from mcp.client.stdio import StdioServerParameters
+
+    args = ["-I", "-m", "shadowdesk.cli", "mcp", str(config), "--offline"]
+    if strategy:
+        args += ["--strategy", strategy]
+    params = StdioServerParameters(command=sys.executable, args=args)
+
+    async def go() -> list[dict[str, str]]:
+        async with Client(params) as c:
+            tools = (await c.list_tools()).tools
+        out = []
+        for t in tools:
+            ann = t.annotations
+            kind = "read" if ann is not None and ann.read_only_hint else "propose"
+            if t.name == "run_tour":
+                kind = "tour"
+            out.append({"name": t.name, "title": t.title or "", "kind": kind})
+        return out
+
+    return anyio.run(go)
+
+
 def serve(
     cfg: DeskConfig,
     run_dir: Path,

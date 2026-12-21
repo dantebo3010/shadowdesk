@@ -7,7 +7,25 @@
 
 You need [uv](https://docs.astral.sh/uv/).
 
-## The command line
+## The command line, with the whole stack
+
+```bash
+uv tool install --python 3.12 git+https://github.com/esploro-group/shadowdesk
+shadowdesk setup
+shadowdesk doctor
+```
+
+`shadowdesk setup` fetches every component (sigc, eventindex, autoxgb,
+carveout, regulog, lexcore, closegate, regllm, ccxt, m9m, grite) at pinned
+versions and writes a desk that uses them; see [setup.md](setup.md). Then
+register the installed command with your agent, so it gets the full stack:
+
+```bash
+claude mcp add --scope user shadowdesk -- shadowdesk mcp
+codex mcp add shadowdesk -- shadowdesk mcp
+```
+
+## The command line, on its own
 
 ```bash
 uv tool install git+https://github.com/esploro-group/shadowdesk
@@ -23,7 +41,8 @@ uv tool install 'shadowdesk[crypto] @ git+https://github.com/esploro-group/shado
 
 ## The MCP server
 
-Every client runs the same command:
+Without installing anything, every client can run the same command. It runs
+in a fresh `uvx` environment, without the stack, on the starter desk:
 
 ```bash
 uvx --from git+https://github.com/esploro-group/shadowdesk shadowdesk mcp

@@ -10,6 +10,7 @@ Self-hosted. It runs on your computer, not as a public service.</p>
 <p align="center">
   <a href="docs/">Docs</a> ·
   <a href="docs/scope.md">What it cannot do</a> ·
+  <a href="docs/setup.md">Setup</a> ·
   <a href="docs/install.md">Install</a> ·
   <a href="docs/modes.md">Modes</a> ·
   <a href="docs/risk-config.md">Risk limits</a> ·
@@ -26,6 +27,81 @@ rejection. Each strategy moves up a ladder: simulation on past data, then
 shadow (live prices, no orders), then paper (test accounts only), and later
 live. Every proposal, decision and fill goes into a hash-chained journal that
 `shadowdesk verify` can check.
+
+## Terminal demo
+
+<img src="demo/shadowdesk-demo.svg" alt="Terminal session: uv tool install, shadowdesk setup fetching each component at a pinned version, shadowdesk doctor showing every component working, a sim of three strategies with gate decisions and reason codes, journal verification, a knowledge-base search and the MCP tool list" width="100%">
+
+The install, `shadowdesk setup` and `shadowdesk doctor`, then, offline: a sim
+of the stack desk (a sigc signal, an autoxgb model, an event calendar and a
+NIFTY put spread) with the gate's decisions and reason codes, the regulatory
+checks, journal verification, a knowledge-base search and the MCP tools.
+Prices are synthetic. [demo/](demo/) has the script; `make demo` records it
+again.
+
+## Install
+
+You need [uv](https://docs.astral.sh/uv/) and Python 3.12. The repository is
+private for now, so this needs GitHub access to it.
+
+```bash
+uv tool install --python 3.12 git+https://github.com/esploro-group/shadowdesk
+shadowdesk setup     # fetch every component at its pinned version; once
+shadowdesk doctor    # each component: installed, version, pin, working
+```
+
+`shadowdesk setup` installs sigc, eventindex, autoxgb, carveout, regulog,
+lexcore, closegate, regllm, ccxt, m9m and grite from GitHub, each pinned to a
+commit or to a release checked against its SHA-256, and writes a desk that
+uses all of them (`~/.shadowdesk/desk/stack.yaml`). Building sigc needs Rust's
+`cargo`; building m9m at its pinned commit needs Go. After setup the desk runs
+offline. Setup never asks for an account key. Details: [docs/setup.md](docs/setup.md).
+
+```bash
+shadowdesk sim ~/.shadowdesk/desk/stack.yaml --out runs
+shadowdesk verify runs/crypto-model
+```
+
+### Use it from your agent
+
+After setup, register the installed command, so the agent gets the full stack:
+
+```bash
+claude mcp add --scope user shadowdesk -- shadowdesk mcp
+codex mcp add shadowdesk -- shadowdesk mcp
+```
+
+Without installing, every client can run the server through `uvx` (the starter
+desk, without the stack); [docs/install.md](docs/install.md) has every client,
+with links and a first prompt.
+
+```bash
+claude mcp add --scope user shadowdesk -- uvx --from git+https://github.com/esploro-group/shadowdesk shadowdesk mcp
+codex mcp add shadowdesk -- uvx --from git+https://github.com/esploro-group/shadowdesk shadowdesk mcp
+```
+
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/install-mcp?name=shadowdesk&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJnaXQraHR0cHM6Ly9naXRodWIuY29tL2VzcGxvcm8tZ3JvdXAvc2hhZG93ZGVzayIsInNoYWRvd2Rlc2siLCJtY3AiXX0=)
+
+In Claude Code you can install it as a plugin instead, with its skills and
+commands: `/plugin marketplace add esploro-group/shadowdesk`, then
+`/plugin install shadowdesk@shadowdesk`.
+
+Then ask: *"Run the shadowdesk tour and walk me through the report."*
+
+The MCP server has read tools and `propose_orders`, which runs the risk gate.
+It has no tool that sends an order.
+
+### Without setup
+
+`make try` in a clone runs the starter desk offline on synthetic data: three
+strategies in simulation, a short shadow rehearsal, reports and a check of
+every journal, in under a minute.
+
+```bash
+git clone https://github.com/esploro-group/shadowdesk
+cd shadowdesk
+make try
+```
 
 ## How it works
 
@@ -56,53 +132,7 @@ flowchart LR
 - **paper** only reaches test accounts. A guard refuses any live host or account.
 - **live** is not in v0.1. `shadowdesk live` stops with "live mode lands in v0.2; see docs/automation.md".
 
-## Try it in five minutes
-
-You need [uv](https://docs.astral.sh/uv/). This runs offline, on synthetic data:
-
-```bash
-git clone https://github.com/esploro-group/shadowdesk
-cd shadowdesk
-make try
-```
-
-`make try` creates a desk in a temporary folder, runs three example strategies
-in simulation (crypto momentum, equity trend and a NIFTY put spread), runs a
-short shadow replay, writes reports and verifies every journal. It takes under
-a minute. All prices are synthetic and every report says so.
-
 **Not investment advice. Trading can lose money. shadowdesk is software you run yourself; it is not a fund, adviser or broker.**
-
-Then set up your own desk:
-
-```bash
-uv run shadowdesk init my-desk      # commented config, mandate, team and strategy cards
-cd my-desk
-uv run shadowdesk doctor desk/config.yaml   # what each next step still needs
-uv run shadowdesk sim desk/config.yaml
-```
-
-### Use it from your agent
-
-The repository is private for now, so these need GitHub access to it.
-[docs/install.md](docs/install.md) has every client, with links and a first prompt.
-
-```bash
-uv tool install git+https://github.com/esploro-group/shadowdesk
-claude mcp add --scope user shadowdesk -- uvx --from git+https://github.com/esploro-group/shadowdesk shadowdesk mcp
-codex mcp add shadowdesk -- uvx --from git+https://github.com/esploro-group/shadowdesk shadowdesk mcp
-```
-
-[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/install-mcp?name=shadowdesk&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJnaXQraHR0cHM6Ly9naXRodWIuY29tL2VzcGxvcm8tZ3JvdXAvc2hhZG93ZGVzayIsInNoYWRvd2Rlc2siLCJtY3AiXX0=)
-
-In Claude Code you can install it as a plugin instead, with its skills and
-commands: `/plugin marketplace add esploro-group/shadowdesk`, then
-`/plugin install shadowdesk@shadowdesk`.
-
-Then ask: *"Run the shadowdesk tour and walk me through the report."*
-
-The MCP server has read tools and `propose_orders`, which runs the risk gate.
-It has no tool that sends an order.
 
 ## What it works with
 
@@ -116,11 +146,14 @@ It has no tool that sends an order.
 | Paper | Alpaca paper, IB paper (DU accounts), Binance, Bybit and Deribit testnets, OKX demo | Working, test accounts only |
 | Live | Any venue | Not in v0.1; see [automation](docs/automation.md) |
 | Options | Black-Scholes, Black-76, inverse (Deribit), greeks, synthetic chains | Working in sim; [options](docs/options.md) |
-| Esploro | carveout (MiCA market-abuse checks) | Optional, advisory only |
-| Esploro | lexcore (pinned regulation text) | Optional, knowledge items |
-| Esploro | sigc, autoxgb, closegate, regulog, eventindex | Optional; [integrations](docs/integrations.md) |
-| External | m9m (neul-labs) | Example workflows; [m9m](docs/m9m.md) |
-| External | grite (neul-labs) | Planned; [grite](docs/grite.md) |
+| Signals | sigc | Installed by setup; compile check rejects look-ahead |
+| Events | eventindex | Installed by setup; local calendar by default, read calls only |
+| Models | autoxgb | Installed by setup; a model trained on the synthetic bars |
+| Regulatory | carveout, regulog, lexcore, closegate | Installed by setup; MiCA checks (advisory), proof records, pinned regulation, sign-off |
+| Export | regllm | Installed by setup; `shadowdesk kb export-regllm` |
+| Journal | regulus chain format | Built in |
+| External | m9m (neul-labs) | Installed by setup; example workflows, never approves; [m9m](docs/m9m.md) |
+| External | grite (tokenshore) | Installed by setup; signed approvals planned; [grite](docs/grite.md) |
 
 ## What it cannot do
 
@@ -134,7 +167,7 @@ More in [docs/scope.md](docs/scope.md).
 
 ## Docs
 
-- [Install](docs/install.md) and [using it from an agent](docs/agent-use.md)
+- [Setup](docs/setup.md), [install](docs/install.md) and [using it from an agent](docs/agent-use.md)
 - [Architecture](docs/architecture.md), [modes](docs/modes.md) and [automation](docs/automation.md)
 - [Risk limits](docs/risk-config.md), [options](docs/options.md) and [teams](docs/teams.md)
 - [Knowledge base](docs/knowledge.md), [venues](docs/venues.md), [venue terms](docs/venue-terms.md) and [data sources](docs/data-sources.md)

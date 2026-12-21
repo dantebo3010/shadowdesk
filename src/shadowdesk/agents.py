@@ -8,7 +8,7 @@ deterministic proposers that use the same path:
   positive), optionally filtered by an autoxgb model score. It stands in for
   an agent so ``make try`` works with no model and no network.
 * :class:`SigcAgent`: target weights from a sigc ``.sig`` signal.
-* :class:`RecordedAgent`: replays proposals recorded earlier (a decisions
+* :class:`RecordedAgent`: re-runs proposals recorded earlier (a decisions
   JSONL file, or the proposal records of a journal). This is what makes a sim
   of an agent's decisions reproducible: same bars plus same recorded
   decisions gives the same journal, byte for byte.
@@ -196,7 +196,7 @@ class SigcAgent:
 
 
 class RecordedAgent:
-    """Replays proposals keyed by decision time. Accepts a decisions file or a journal."""
+    """Re-runs proposals keyed by decision time. Accepts a decisions file or a journal."""
 
     def __init__(self, path: str | Path) -> None:
         self.by_ts: dict[str, list[Proposal]] = {}

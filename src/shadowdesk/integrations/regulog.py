@@ -1,6 +1,6 @@
 """Proof records for every agent proposal, in regulog's format.
 
-regulog (https://github.com/esploro-group/regulog) keeps a replayable proof
+regulog (https://github.com/esploro-group/regulog) keeps a re-checkable proof
 record for each compliance decision. shadowdesk wraps the agent loop's
 proposal step so every proposal, and the gate's answer to it, gets one.
 

@@ -2,7 +2,7 @@
 
 1. ``init`` a starter desk into a fresh directory;
 2. ``sim`` all three strategies (crypto momentum, equity trend, NIFTY put spread);
-3. rehearse a short shadow session (crypto momentum, replayed bars);
+3. rehearse a short shadow session (crypto momentum, recorded bars);
 4. write reports and verify every journal.
 """
 
@@ -61,7 +61,7 @@ def run_try(
     write_report(shadow_dir)
     would = sum(1 for r in results for o in r["outcomes"] if o["outcome"] == "accept")
     echo(
-        f"3. Shadow rehearsal: {len(results)} cycles on replayed bars, {would} would-be "
+        f"3. Shadow rehearsal: {len(results)} cycles on recorded bars, {would} would-be "
         "fills. No orders were sent."
     )
     out["shadow"] = {"run": str(shadow_dir), "cycles": len(results), "would_fill": would}

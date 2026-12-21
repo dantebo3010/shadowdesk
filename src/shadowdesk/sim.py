@@ -1,4 +1,4 @@
-"""``sim`` mode: replay historical bars through the paper broker.
+"""``sim`` mode: run historical bars through the paper broker.
 
 Timing, to avoid look-ahead: at bar *t* the agent sees only bars that closed
 before *t* opened. Its orders are decided at *t*'s open and filled at *t*'s
@@ -85,7 +85,7 @@ def run_sim(
     )
     if not path:
         raise ValueError(
-            "sim replays local bars: set data.path (csv or parquet), or "
+            "sim runs on local bars: set data.path (csv or parquet), or "
             "data.offline_path on a live-data desk"
         )
     if run_dir.exists() and any(run_dir.iterdir()):

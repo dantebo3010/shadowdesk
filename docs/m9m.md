@@ -22,7 +22,12 @@ flowchart LR
 | `alerts.json` | Routes `kill_switch`, `reconcile_mismatch`, `rejection_spike`, `stale_data` and `approval_needed` events |
 | `approval-request.json` | Tells approvers which command to run |
 
-`shadowdesk install m9m --print` prints the steps.
+`shadowdesk setup` builds m9m at the pinned commit with `go install` (Go
+checks the module sums) into `~/.shadowdesk/bin`, and copies the five
+workflows to `~/.shadowdesk/m9m/`. Without Go it installs the `v0.2.1` release,
+checked against its SHA-256, and `shadowdesk doctor` warns that this release
+lacks the `emailSend` and `cliExecute` node types the workflows use.
+`shadowdesk install m9m --print` prints the import steps.
 
 ## m9m never approves
 
