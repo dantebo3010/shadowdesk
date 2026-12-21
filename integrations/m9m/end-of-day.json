@@ -1,0 +1,293 @@
+{
+  "name": "shadowdesk: end of day",
+  "description": "Daily: build the report for the starter crypto run, then verify the run's records. If verify fails, send an alert; otherwise send a normal note. m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "eod-cron",
+      "name": "Daily 17:30",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "cronExpression": "30 17 * * *"
+      },
+      "notes": "Every day (crypto runs 24/7). Set the time zone on the m9m schedule."
+    },
+    {
+      "id": "eod-report",
+      "name": "Report",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "parameters": {
+        "command": "shadowdesk report runs/starter-crypto-momentum-shadow --json",
+        "shell": true,
+        "workDir": "/path/to/your/desk",
+        "sandboxEnabled": false,
+        "timeout": 600,
+        "outputFormat": "json"
+      },
+      "notes": "Builds today's report for the run."
+    },
+    {
+      "id": "eod-verify",
+      "name": "Verify run records",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "command": "shadowdesk verify runs/starter-crypto-momentum-shadow --json",
+        "shell": true,
+        "workDir": "/path/to/your/desk",
+        "sandboxEnabled": false,
+        "timeout": 600,
+        "outputFormat": "json"
+      },
+      "notes": "Checks the run's records. Non-zero exit or \"ok\": false means failed."
+    },
+    {
+      "id": "eod-if-fail",
+      "name": "Verify failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        750,
+        180
+      ],
+      "parameters": {
+        "conditions": [
+          {
+            "leftValue": "$json.exitCode",
+            "operator": "notEquals",
+            "rightValue": 0
+          },
+          {
+            "leftValue": "$json.stdout.ok",
+            "operator": "equals",
+            "rightValue": false
+          }
+        ],
+        "combiner": "or"
+      },
+      "notes": "Passes the item on only when verify failed."
+    },
+    {
+      "id": "eod-msg-fail",
+      "name": "Build alert message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        180
+      ],
+      "parameters": {
+        "assignments": [
+          {
+            "name": "message",
+            "value": "{{ 'ALERT shadowdesk end of day: verify FAILED for runs/starter-crypto-momentum-shadow (exit ' + $json.exitCode + '). Do not rely on this run until someone checks it: shadowdesk verify runs/starter-crypto-momentum-shadow --json\\n' + JSON.stringify($json.stdout).slice(0, 1500) }}"
+          },
+          {
+            "name": "body",
+            "value": "{{ 'ALERT shadowdesk end of day: verify FAILED for runs/starter-crypto-momentum-shadow (exit ' + $json.exitCode + '). Do not rely on this run until someone checks it: shadowdesk verify runs/starter-crypto-momentum-shadow --json\\n' + JSON.stringify($json.stdout).slice(0, 1500) }}"
+          }
+        ]
+      },
+      "notes": "Alert text."
+    },
+    {
+      "id": "eod-slack-fail",
+      "name": "Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        1250,
+        180
+      ],
+      "parameters": {
+        "webhookUrl": "https://hooks.slack.com/services/REPLACE/WITH/YOUR-WEBHOOK",
+        "text": "={{ $json.message }}",
+        "username": "shadowdesk"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "shadowdesk-slack",
+          "name": "shadowdesk-slack"
+        }
+      },
+      "notes": "Posts the 'message' field to Slack through an incoming webhook. Replace webhookUrl with your own (it is a secret: keep it out of git). Point this at your alerts channel."
+    },
+    {
+      "id": "eod-if-ok",
+      "name": "Verify ok?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        750,
+        420
+      ],
+      "parameters": {
+        "conditions": [
+          {
+            "leftValue": "$json.exitCode",
+            "operator": "equals",
+            "rightValue": 0
+          },
+          {
+            "leftValue": "$json.stdout.ok",
+            "operator": "equals",
+            "rightValue": true
+          }
+        ],
+        "combiner": "and"
+      },
+      "notes": "Passes the item on only when verify passed."
+    },
+    {
+      "id": "eod-msg-ok",
+      "name": "Build daily note",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        420
+      ],
+      "parameters": {
+        "assignments": [
+          {
+            "name": "message",
+            "value": "{{ 'shadowdesk end of day: report built and verify passed for runs/starter-crypto-momentum-shadow. Read it with: shadowdesk report runs/starter-crypto-momentum-shadow' }}"
+          },
+          {
+            "name": "body",
+            "value": "{{ 'shadowdesk end of day: report built and verify passed for runs/starter-crypto-momentum-shadow. Read it with: shadowdesk report runs/starter-crypto-momentum-shadow' }}"
+          }
+        ]
+      },
+      "notes": "Normal end-of-day text."
+    },
+    {
+      "id": "eod-slack-ok",
+      "name": "Slack daily note",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        1250,
+        420
+      ],
+      "parameters": {
+        "webhookUrl": "https://hooks.slack.com/services/REPLACE/WITH/YOUR-WEBHOOK",
+        "text": "={{ $json.message }}",
+        "username": "shadowdesk"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "shadowdesk-slack",
+          "name": "shadowdesk-slack"
+        }
+      },
+      "notes": "Posts the 'message' field to Slack through an incoming webhook. Replace webhookUrl with your own (it is a secret: keep it out of git). Point this at your normal desk channel."
+    }
+  ],
+  "connections": {
+    "Daily 17:30": {
+      "main": [
+        [
+          {
+            "node": "Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report": {
+      "main": [
+        [
+          {
+            "node": "Verify run records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify run records": {
+      "main": [
+        [
+          {
+            "node": "Verify failed?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Verify ok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify failed?": {
+      "main": [
+        [
+          {
+            "node": "Build alert message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build alert message": {
+      "main": [
+        [
+          {
+            "node": "Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify ok?": {
+      "main": [
+        [
+          {
+            "node": "Build daily note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build daily note": {
+      "main": [
+        [
+          {
+            "node": "Slack daily note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York"
+  },
+  "tags": [
+    "shadowdesk",
+    "report"
+  ]
+}

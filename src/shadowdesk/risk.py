@@ -6,8 +6,8 @@ with a reason code. The same inputs always give the same answer.
 
 Checks, in order (the first failing check decides):
 
-1. ``INVALID_ORDER``: non-positive or non-finite quantity, or no price.
-2. ``SYMBOL_NOT_ALLOWED``: symbol is not on the allowlist.
+1. ``SYMBOL_NOT_ALLOWED``: symbol is not on the allowlist.
+2. ``INVALID_ORDER``: non-positive or non-finite quantity, or no price.
 3. ``LIMIT_ORDERS_ONLY``: a market order (or a limit order without a usable
    price) for a venue on ``limit_only_venues`` (NSE and BSE by default:
    NSE does not permit market orders from algos; see docs/regulatory.md).
@@ -388,10 +388,10 @@ class RiskEngine:
     def check(self, order: OrderProposal, book: BookView, now: datetime) -> RiskDecision:
         cfg = self.config
         price = book.prices.get(order.symbol)
-        if not (math.isfinite(order.quantity) and order.quantity > 0) or not price or price <= 0:
-            return _reject(Reason.INVALID_ORDER)
         if order.symbol not in cfg.symbol_allowlist:
             return _reject(Reason.SYMBOL_NOT_ALLOWED, f"{order.symbol} is not on the allowlist")
+        if not (math.isfinite(order.quantity) and order.quantity > 0) or not price or price <= 0:
+            return _reject(Reason.INVALID_ORDER)
         venue = self.venue_of.get(order.symbol, "default")
         if venue.lower() in cfg.limit_only_venues:
             if order.order_type is not OrderType.LIMIT:

@@ -1,0 +1,168 @@
+{
+  "name": "shadowdesk: approval request",
+  "description": "Receives approval_needed events on POST /webhook/shadowdesk-approvals and tells approvers (Slack and email) the exact shadowdesk command to run. It never runs an approval command itself. m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "ap-hook",
+      "name": "Approval needed",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "path": "shadowdesk-approvals",
+        "httpMethod": "POST",
+        "authentication": "none",
+        "responseMode": "onReceived"
+      },
+      "notes": "Body: {event: 'approval_needed', item_id, what ('review' | 'promote to paper' | ...), config}. m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity."
+    },
+    {
+      "id": "ap-if",
+      "name": "Is a valid approval_needed event?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "parameters": {
+        "conditions": [
+          {
+            "leftValue": "$json.body.event",
+            "operator": "equals",
+            "rightValue": "approval_needed"
+          },
+          {
+            "leftValue": "$json.body.item_id",
+            "operator": "notEmpty",
+            "rightValue": ""
+          }
+        ],
+        "combiner": "and"
+      },
+      "notes": "Ignores anything else."
+    },
+    {
+      "id": "ap-msg",
+      "name": "Build approver message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "assignments": [
+          {
+            "name": "message",
+            "value": "{{ 'shadowdesk approval needed (' + String($json.body.what || 'review').replace(new RegExp('[^A-Za-z ]', 'g'), '').slice(0, 40) + ') for item ' + String($json.body.item_id).replace(new RegExp('[^A-Za-z0-9._:-]', 'g'), '') + '.\\n\\nIf you are an approver, check the item yourself, then run this in the shadowdesk CLI with your own id:\\n\\n    ' + (String($json.body.what || '').indexOf('promote') === 0 ? 'shadowdesk promote ' + String($json.body.config || 'desk/config.yaml').replace(new RegExp('[^A-Za-z0-9._/-]', 'g'), '') + ' ' + String($json.body.item_id).replace(new RegExp('[^A-Za-z0-9._:-]', 'g'), '') + ' --to paper --as <your-id>' : 'shadowdesk review ' + String($json.body.config || 'desk/config.yaml').replace(new RegExp('[^A-Za-z0-9._/-]', 'g'), '') + ' ' + String($json.body.item_id).replace(new RegExp('[^A-Za-z0-9._:-]', 'g'), '') + ' --as <your-id>') + '\\n\\nThis message cannot approve anything. m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity.' }}"
+          },
+          {
+            "name": "body",
+            "value": "{{ 'shadowdesk approval needed (' + String($json.body.what || 'review').replace(new RegExp('[^A-Za-z ]', 'g'), '').slice(0, 40) + ') for item ' + String($json.body.item_id).replace(new RegExp('[^A-Za-z0-9._:-]', 'g'), '') + '.\\n\\nIf you are an approver, check the item yourself, then run this in the shadowdesk CLI with your own id:\\n\\n    ' + (String($json.body.what || '').indexOf('promote') === 0 ? 'shadowdesk promote ' + String($json.body.config || 'desk/config.yaml').replace(new RegExp('[^A-Za-z0-9._/-]', 'g'), '') + ' ' + String($json.body.item_id).replace(new RegExp('[^A-Za-z0-9._:-]', 'g'), '') + ' --to paper --as <your-id>' : 'shadowdesk review ' + String($json.body.config || 'desk/config.yaml').replace(new RegExp('[^A-Za-z0-9._/-]', 'g'), '') + ' ' + String($json.body.item_id).replace(new RegExp('[^A-Za-z0-9._:-]', 'g'), '') + ' --as <your-id>') + '\\n\\nThis message cannot approve anything. m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity.' }}"
+          }
+        ]
+      },
+      "notes": "Writes the exact command for a person to run: 'shadowdesk review CONFIG ITEM_ID --as <your-id>' or 'shadowdesk promote CONFIG ITEM_ID --to paper --as <your-id>'. The item id and config are stripped to safe characters before they go in the text. m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity."
+    },
+    {
+      "id": "ap-slack",
+      "name": "Slack approvers",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        750,
+        220
+      ],
+      "parameters": {
+        "webhookUrl": "https://hooks.slack.com/services/REPLACE/WITH/YOUR-WEBHOOK",
+        "text": "={{ $json.message }}",
+        "username": "shadowdesk"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "shadowdesk-slack",
+          "name": "shadowdesk-slack"
+        }
+      },
+      "notes": "Posts the 'message' field to Slack through an incoming webhook. Replace webhookUrl with your own (it is a secret: keep it out of git). Point this at the approvers' channel. m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity."
+    },
+    {
+      "id": "ap-email",
+      "name": "Email approvers",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [
+        750,
+        380
+      ],
+      "parameters": {
+        "smtpHost": "smtp.example.com",
+        "smtpPort": 587,
+        "fromEmail": "shadowdesk@example.com",
+        "toEmail": "desk-approvers@example.com",
+        "subject": "shadowdesk: approval needed",
+        "body": "See the m9m execution log for details."
+      },
+      "credentials": {
+        "smtp": {
+          "id": "shadowdesk-smtp",
+          "name": "shadowdesk-smtp"
+        }
+      },
+      "notes": "m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity. The email body comes from the 'body' field of the incoming item (set by the message node before it). SMTP user and password come from the credential named 'shadowdesk-smtp'; never paste them here."
+    }
+  ],
+  "connections": {
+    "Approval needed": {
+      "main": [
+        [
+          {
+            "node": "Is a valid approval_needed event?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is a valid approval_needed event?": {
+      "main": [
+        [
+          {
+            "node": "Build approver message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build approver message": {
+      "main": [
+        [
+          {
+            "node": "Slack approvers",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email approvers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York"
+  },
+  "tags": [
+    "shadowdesk",
+    "approvals"
+  ]
+}

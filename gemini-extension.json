@@ -1,0 +1,12 @@
+{
+  "name": "shadowdesk",
+  "version": "0.1.0",
+  "description": "Trading-desk software for your own account: your agent proposes, a fixed risk gate decides. Sim, shadow and paper only. Not investment advice.",
+  "contextFileName": "AGENTS.md",
+  "mcpServers": {
+    "shadowdesk": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/esploro-group/shadowdesk", "shadowdesk", "mcp"]
+    }
+  }
+}

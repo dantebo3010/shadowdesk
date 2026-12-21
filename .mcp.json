@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "shadowdesk": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/esploro-group/shadowdesk", "shadowdesk", "mcp"]
+    }
+  }
+}

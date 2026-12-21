@@ -1,0 +1,16 @@
+{
+  "name": "shadowdesk",
+  "description": "The shadowdesk plugin for Claude Code and Codex, served from the shadowdesk repository itself.",
+  "owner": {
+    "name": "Esploro Group"
+  },
+  "plugins": [
+    {
+      "name": "shadowdesk",
+      "source": "./",
+      "description": "Work a trading desk for your own account from your agent: an offline tour, morning brief, proposals through a fixed risk gate, shadow reviews and post-mortems. Sim, shadow and paper only. Not investment advice.",
+      "category": "finance",
+      "tags": ["trading", "risk", "mcp"]
+    }
+  ]
+}

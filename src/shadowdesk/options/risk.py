@@ -114,8 +114,7 @@ def structure_metrics(
         m = lg.contract.multiplier
         v = leg_value(q, q.mid) * m * lg.quantity
         cost += v
-        if lg.quantity > 0:
-            premium_paid += v
+        premium_paid += v
         g = q.greeks
         d = g.delta * s0
         delta += lg.quantity * m * d
@@ -143,7 +142,8 @@ def structure_metrics(
         "fees": fees * fx,
         "max_loss": worst * fx if bounded else math.inf,
         "bounded": bounded,
-        "premium_paid": premium_paid * fx,
+        # Net premium paid for the options (0 for a credit structure).
+        "premium_paid": max(premium_paid, 0.0) * fx,
         "delta": delta * fx,
         "vega": vega * fx,
         "cash_reserved": reserved * fx,
@@ -203,7 +203,8 @@ def check_structure(
         if q is None or q.ask <= 0 or q.bid < 0:
             return no(Reason.NO_QUOTE, f"no quote for {lg.contract.symbol}")
     level = options_level(s)
-    if level > cfg.broker_options_level:
+    # Uncovered shorts get their own code below (NAKED_SHORT_OPTION).
+    if level > cfg.broker_options_level and not (level == 4 and cfg.defined_risk_only):
         return no(
             Reason.OPTIONS_LEVEL,
             f"{s.name} needs options level {level}; broker level is {cfg.broker_options_level}",

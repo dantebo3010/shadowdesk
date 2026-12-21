@@ -717,8 +717,9 @@ def install(
         typer.echo(str(exc), err=True)
         raise typer.Exit(2) from exc
     if print_only:
-        typer.echo(f"# merged into {res['path']} (not written; other entries kept)\n"
-                   f"{res['snippet']}")
+        typer.echo(
+            f"# merged into {res['path']} (not written; other entries kept)\n{res['snippet']}"
+        )
     elif res["written"]:
         typer.echo(f"added shadowdesk to {res['path']}")
     else:

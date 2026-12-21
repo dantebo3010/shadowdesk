@@ -1,0 +1,186 @@
+{
+  "name": "shadowdesk: daily desk brief",
+  "description": "Weekdays 08:30 (desk time zone): check the desk, then ask Claude Code for the morning brief and post it to Slack. Read-only: nothing is proposed or approved. m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "dd-cron",
+      "name": "Pre-market 08:30 weekdays",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "cronExpression": "30 8 * * 1-5"
+      },
+      "notes": "Weekdays at 08:30. Set the time zone on the m9m schedule (for example America/New_York or Europe/London); m9m schedules default to UTC."
+    },
+    {
+      "id": "dd-doctor",
+      "name": "Desk check (doctor)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "parameters": {
+        "command": "shadowdesk doctor desk/config.yaml --json",
+        "shell": true,
+        "workDir": "/path/to/your/desk",
+        "sandboxEnabled": false,
+        "timeout": 600,
+        "outputFormat": "json"
+      },
+      "notes": "Checks the desk is set up. Its JSON goes to the brief on stdin."
+    },
+    {
+      "id": "dd-agent",
+      "name": "Morning brief (Claude Code, sandboxed)",
+      "type": "n8n-nodes-base.cliExecute",
+      "typeVersion": 1,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "command": "claude",
+        "args": [
+          "-p",
+          "Use the shadowdesk-morning-brief skill: run the morning brief for desk/config.yaml and summarise it in under 200 words. Do not propose or approve anything.",
+          "--allowedTools",
+          "Skill,mcp__shadowdesk__desk_info,mcp__shadowdesk__get_portfolio,mcp__shadowdesk__get_event_risk,mcp__shadowdesk__get_report,mcp__shadowdesk__get_journal,mcp__shadowdesk__search_knowledge",
+          "--output-format",
+          "text"
+        ],
+        "workDir": "/path/to/your/desk",
+        "sandboxEnabled": true,
+        "isolationLevel": "standard",
+        "networkAccess": "host",
+        "timeout": 600,
+        "maxMemoryMB": 2048,
+        "inputFromPrevious": true,
+        "outputFormat": "text",
+        "additionalMounts": [
+          {
+            "source": "/path/to/your/desk",
+            "destination": "/path/to/your/desk",
+            "readWrite": true
+          },
+          {
+            "source": "/path/to/your/home/.claude",
+            "destination": "/path/to/your/home/.claude",
+            "readWrite": true
+          },
+          {
+            "source": "/path/to/your/home/.local",
+            "destination": "/path/to/your/home/.local",
+            "readWrite": false
+          }
+        ]
+      },
+      "notes": "Runs Claude Code headless inside m9m's bubblewrap sandbox. Read-only tools only: the shadowdesk MCP read tools named in the morning-brief skill. Assumes the shadowdesk MCP server is registered under the name 'shadowdesk' for this folder. To use Codex instead: command 'codex', args ['exec', <same prompt>]. Login comes from the mounted ~/.claude folder; no API key is stored here. m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity."
+    },
+    {
+      "id": "dd-msg",
+      "name": "Build brief message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        750,
+        300
+      ],
+      "parameters": {
+        "assignments": [
+          {
+            "name": "message",
+            "value": "{{ 'shadowdesk morning brief\\n\\n' + ((typeof $json.stdout === 'string' && $json.stdout.trim()) ? $json.stdout.trim() : ('The brief did not run (exit ' + $json.exitCode + '). ' + String($json.stderr || '').slice(0, 500))) }}"
+          },
+          {
+            "name": "body",
+            "value": "{{ 'shadowdesk morning brief\\n\\n' + ((typeof $json.stdout === 'string' && $json.stdout.trim()) ? $json.stdout.trim() : ('The brief did not run (exit ' + $json.exitCode + '). ' + String($json.stderr || '').slice(0, 500))) }}"
+          }
+        ]
+      },
+      "notes": "Turns the agent's output into the message text."
+    },
+    {
+      "id": "dd-slack",
+      "name": "Post brief to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        300
+      ],
+      "parameters": {
+        "webhookUrl": "https://hooks.slack.com/services/REPLACE/WITH/YOUR-WEBHOOK",
+        "text": "={{ $json.message }}",
+        "username": "shadowdesk"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "shadowdesk-slack",
+          "name": "shadowdesk-slack"
+        }
+      },
+      "notes": "Posts the 'message' field to Slack through an incoming webhook. Replace webhookUrl with your own (it is a secret: keep it out of git). Alternatives: swap this node for n8n-nodes-base.discord (parameter 'content' = {{ $json.message }}) or n8n-nodes-base.emailSend (takes the 'body' field), or n8n-nodes-base.microsoftTeams. They are not added here as disabled nodes because m9m at this pin runs disabled nodes."
+    }
+  ],
+  "connections": {
+    "Pre-market 08:30 weekdays": {
+      "main": [
+        [
+          {
+            "node": "Desk check (doctor)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Desk check (doctor)": {
+      "main": [
+        [
+          {
+            "node": "Morning brief (Claude Code, sandboxed)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Morning brief (Claude Code, sandboxed)": {
+      "main": [
+        [
+          {
+            "node": "Build brief message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build brief message": {
+      "main": [
+        [
+          {
+            "node": "Post brief to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York"
+  },
+  "tags": [
+    "shadowdesk",
+    "brief"
+  ]
+}

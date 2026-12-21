@@ -205,6 +205,9 @@ def run_options_sim(cfg: DeskConfig, run_dir: Path, *, replace: bool = False) ->
                     "symbol": lg.contract.symbol,
                     "quantity": qty,
                     "price": p,
+                    # A limit order at the modelled price (always for Indian contracts).
+                    "order_type": "limit",
+                    "limit_price": p,
                     "mid": q.mid,
                     "bid": q.bid,
                     "ask": q.ask,

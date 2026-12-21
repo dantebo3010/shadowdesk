@@ -1,0 +1,423 @@
+{
+  "name": "shadowdesk: alerts",
+  "description": "Receives shadowdesk events on POST /webhook/shadowdesk-events and routes them: kill_switch and reconcile_mismatch go to Slack, Discord and email; rejection_spike and stale_data go to Slack; approval_needed gets a pointer in Slack (the approval-request workflow sends the details). m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "al-hook",
+      "name": "shadowdesk events",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "path": "shadowdesk-events",
+        "httpMethod": "POST",
+        "authentication": "none",
+        "responseMode": "onReceived"
+      },
+      "notes": "Body: {event, desk, run, reason_code, ids, ts}. Keep m9m on 127.0.0.1 or behind your own auth proxy: this path does not check who is calling."
+    },
+    {
+      "id": "al-switch",
+      "name": "Route by event",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "parameters": {
+        "rules": [
+          {
+            "field": "$json.body.event",
+            "operation": "regex",
+            "value": "^(kill_switch|reconcile_mismatch)$"
+          },
+          {
+            "field": "$json.body.event",
+            "operation": "regex",
+            "value": "^(rejection_spike|stale_data)$"
+          },
+          {
+            "field": "$json.body.event",
+            "operation": "equal",
+            "value": "approval_needed"
+          }
+        ],
+        "stopAfterFirstMatch": true,
+        "fallbackToLast": false
+      },
+      "notes": "Output 0 critical, 1 warning, 2 approval. The IF guards after it repeat the test because m9m at this pin sends every Switch output to every branch."
+    },
+    {
+      "id": "al-if-crit",
+      "name": "Is critical?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        500,
+        120
+      ],
+      "parameters": {
+        "conditions": [
+          {
+            "leftValue": "$json.body.event",
+            "operator": "regex",
+            "rightValue": "^(kill_switch|reconcile_mismatch)$"
+          }
+        ],
+        "combiner": "and"
+      },
+      "notes": "kill_switch or reconcile_mismatch."
+    },
+    {
+      "id": "al-msg-crit",
+      "name": "Build critical message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        750,
+        120
+      ],
+      "parameters": {
+        "assignments": [
+          {
+            "name": "message",
+            "value": "{{ 'CRITICAL shadowdesk ' + '[' + $json.body.event + '] desk ' + $json.body.desk + ', run ' + $json.body.run + ', reason ' + ($json.body.reason_code == null ? 'none' : $json.body.reason_code) + ', ids ' + JSON.stringify($json.body.ids || []) + ', at ' + $json.body.ts }}"
+          },
+          {
+            "name": "body",
+            "value": "{{ 'CRITICAL shadowdesk ' + '[' + $json.body.event + '] desk ' + $json.body.desk + ', run ' + $json.body.run + ', reason ' + ($json.body.reason_code == null ? 'none' : $json.body.reason_code) + ', ids ' + JSON.stringify($json.body.ids || []) + ', at ' + $json.body.ts }}"
+          }
+        ]
+      },
+      "notes": "Critical alert text."
+    },
+    {
+      "id": "al-slack-crit",
+      "name": "Slack critical",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "webhookUrl": "https://hooks.slack.com/services/REPLACE/WITH/YOUR-WEBHOOK",
+        "text": "={{ $json.message }}",
+        "username": "shadowdesk"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "shadowdesk-slack",
+          "name": "shadowdesk-slack"
+        }
+      },
+      "notes": "Posts the 'message' field to Slack through an incoming webhook. Replace webhookUrl with your own (it is a secret: keep it out of git). "
+    },
+    {
+      "id": "al-discord-crit",
+      "name": "Discord critical",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        120
+      ],
+      "parameters": {
+        "webhookUrl": "https://discord.com/api/webhooks/REPLACE/WITH-YOUR-WEBHOOK",
+        "content": "={{ $json.message }}",
+        "username": "shadowdesk"
+      },
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "shadowdesk-discord",
+          "name": "shadowdesk-discord"
+        }
+      },
+      "notes": "Posts the 'message' field to a Discord webhook. Replace webhookUrl with your own (it is a secret). Remove this node if you do not use Discord."
+    },
+    {
+      "id": "al-email-crit",
+      "name": "Email critical",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        240
+      ],
+      "parameters": {
+        "smtpHost": "smtp.example.com",
+        "smtpPort": 587,
+        "fromEmail": "shadowdesk@example.com",
+        "toEmail": "desk-approvers@example.com",
+        "subject": "shadowdesk CRITICAL event",
+        "body": "See the m9m execution log for details."
+      },
+      "credentials": {
+        "smtp": {
+          "id": "shadowdesk-smtp",
+          "name": "shadowdesk-smtp"
+        }
+      },
+      "notes": "Emails the desk owners. The email body comes from the 'body' field of the incoming item (set by the message node before it). SMTP user and password come from the credential named 'shadowdesk-smtp'; never paste them here."
+    },
+    {
+      "id": "al-if-warn",
+      "name": "Is warning?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        500,
+        360
+      ],
+      "parameters": {
+        "conditions": [
+          {
+            "leftValue": "$json.body.event",
+            "operator": "regex",
+            "rightValue": "^(rejection_spike|stale_data)$"
+          }
+        ],
+        "combiner": "and"
+      },
+      "notes": "rejection_spike or stale_data."
+    },
+    {
+      "id": "al-msg-warn",
+      "name": "Build warning message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        750,
+        360
+      ],
+      "parameters": {
+        "assignments": [
+          {
+            "name": "message",
+            "value": "{{ 'shadowdesk warning ' + '[' + $json.body.event + '] desk ' + $json.body.desk + ', run ' + $json.body.run + ', reason ' + ($json.body.reason_code == null ? 'none' : $json.body.reason_code) + ', ids ' + JSON.stringify($json.body.ids || []) + ', at ' + $json.body.ts }}"
+          },
+          {
+            "name": "body",
+            "value": "{{ 'shadowdesk warning ' + '[' + $json.body.event + '] desk ' + $json.body.desk + ', run ' + $json.body.run + ', reason ' + ($json.body.reason_code == null ? 'none' : $json.body.reason_code) + ', ids ' + JSON.stringify($json.body.ids || []) + ', at ' + $json.body.ts }}"
+          }
+        ]
+      },
+      "notes": "Warning text."
+    },
+    {
+      "id": "al-slack-warn",
+      "name": "Slack warning",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        360
+      ],
+      "parameters": {
+        "webhookUrl": "https://hooks.slack.com/services/REPLACE/WITH/YOUR-WEBHOOK",
+        "text": "={{ $json.message }}",
+        "username": "shadowdesk"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "shadowdesk-slack",
+          "name": "shadowdesk-slack"
+        }
+      },
+      "notes": "Posts the 'message' field to Slack through an incoming webhook. Replace webhookUrl with your own (it is a secret: keep it out of git). "
+    },
+    {
+      "id": "al-if-appr",
+      "name": "Is approval_needed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        500,
+        520
+      ],
+      "parameters": {
+        "conditions": [
+          {
+            "leftValue": "$json.body.event",
+            "operator": "equals",
+            "rightValue": "approval_needed"
+          }
+        ],
+        "combiner": "and"
+      },
+      "notes": "approval_needed."
+    },
+    {
+      "id": "al-msg-appr",
+      "name": "Build approval pointer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        750,
+        520
+      ],
+      "parameters": {
+        "assignments": [
+          {
+            "name": "message",
+            "value": "{{ 'shadowdesk: something is waiting for a person to approve. ' + '[' + $json.body.event + '] desk ' + $json.body.desk + ', run ' + $json.body.run + ', reason ' + ($json.body.reason_code == null ? 'none' : $json.body.reason_code) + ', ids ' + JSON.stringify($json.body.ids || []) + ', at ' + $json.body.ts + '. Approve only in the shadowdesk CLI.' }}"
+          },
+          {
+            "name": "body",
+            "value": "{{ 'shadowdesk: something is waiting for a person to approve. ' + '[' + $json.body.event + '] desk ' + $json.body.desk + ', run ' + $json.body.run + ', reason ' + ($json.body.reason_code == null ? 'none' : $json.body.reason_code) + ', ids ' + JSON.stringify($json.body.ids || []) + ', at ' + $json.body.ts + '. Approve only in the shadowdesk CLI.' }}"
+          }
+        ]
+      },
+      "notes": "m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity."
+    },
+    {
+      "id": "al-slack-appr",
+      "name": "Slack approvals pointer",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        520
+      ],
+      "parameters": {
+        "webhookUrl": "https://hooks.slack.com/services/REPLACE/WITH/YOUR-WEBHOOK",
+        "text": "={{ $json.message }}",
+        "username": "shadowdesk"
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "shadowdesk-slack",
+          "name": "shadowdesk-slack"
+        }
+      },
+      "notes": "Posts the 'message' field to Slack through an incoming webhook. Replace webhookUrl with your own (it is a secret: keep it out of git). m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity."
+    }
+  ],
+  "connections": {
+    "shadowdesk events": {
+      "main": [
+        [
+          {
+            "node": "Route by event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by event": {
+      "main": [
+        [
+          {
+            "node": "Is critical?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is warning?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is approval_needed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is critical?": {
+      "main": [
+        [
+          {
+            "node": "Build critical message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build critical message": {
+      "main": [
+        [
+          {
+            "node": "Slack critical",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Discord critical",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email critical",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is warning?": {
+      "main": [
+        [
+          {
+            "node": "Build warning message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build warning message": {
+      "main": [
+        [
+          {
+            "node": "Slack warning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is approval_needed?": {
+      "main": [
+        [
+          {
+            "node": "Build approval pointer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build approval pointer": {
+      "main": [
+        [
+          {
+            "node": "Slack approvals pointer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York"
+  },
+  "tags": [
+    "shadowdesk",
+    "alerts"
+  ]
+}

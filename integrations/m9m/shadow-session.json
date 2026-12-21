@@ -1,0 +1,105 @@
+{
+  "name": "shadowdesk: shadow sessions",
+  "description": "Runs one shadow cycle at a time. Crypto every 15 minutes, 24/7. US equities every 30 minutes, weekdays 09:30-16:00 America/New_York. Each run first checks desk/STOP. Shadow only: no orders reach a broker. m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "ss-cron-crypto",
+      "name": "Every 15 min (crypto, 24/7)",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "cronExpression": "*/15 * * * *"
+      },
+      "notes": "Crypto trades around the clock. If you schedule this workflow in m9m, create ONE schedule with this expression: m9m runs every trigger branch on each run, and the equity command below skips itself outside market hours."
+    },
+    {
+      "id": "ss-crypto",
+      "name": "Shadow cycle: crypto-momentum",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        300,
+        200
+      ],
+      "parameters": {
+        "command": "if [ -e desk/STOP ]; then echo '{\"skipped\": true, \"reason\": \"desk/STOP exists\"}'; exit 0; fi; exec shadowdesk shadow desk/config.yaml --strategy crypto-momentum --cycles 1 --json",
+        "shell": true,
+        "workDir": "/path/to/your/desk",
+        "sandboxEnabled": false,
+        "timeout": 600,
+        "outputFormat": "json"
+      },
+      "notes": "Does nothing if desk/STOP exists (create that file to pause the desk). The check is inside the command on purpose: in m9m at this pin an IF node does not stop a command node further down from running."
+    },
+    {
+      "id": "ss-cron-equity",
+      "name": "Every 30 min (US equity hours)",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        0,
+        450
+      ],
+      "parameters": {
+        "cronExpression": "CRON_TZ=America/New_York 0,30 9-16 * * 1-5"
+      },
+      "notes": "Weekdays, New York time. Cron cannot say 09:30-16:00 exactly, so this fires 09:00-16:30 and the command skips 09:00 and 16:30."
+    },
+    {
+      "id": "ss-equity",
+      "name": "Shadow cycle: equity-trend",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        300,
+        450
+      ],
+      "parameters": {
+        "command": "if [ -e desk/STOP ]; then echo '{\"skipped\": true, \"reason\": \"desk/STOP exists\"}'; exit 0; fi; NOW=$(TZ=America/New_York date +%u%H%M); DAY=${NOW%????}; HM=${NOW#?}; case \"$HM\" in *00|*30) ;; *) echo '{\"skipped\": true, \"reason\": \"not a half-hour mark\"}'; exit 0;; esac; if [ \"$DAY\" -le 5 ] && [ \"$HM\" -ge 930 ] && [ \"$HM\" -le 1600 ]; then exec shadowdesk shadow desk/config.yaml --strategy equity-trend --cycles 1 --json; else echo '{\"skipped\": true, \"reason\": \"outside US equity hours\"}'; fi",
+        "shell": true,
+        "workDir": "/path/to/your/desk",
+        "sandboxEnabled": false,
+        "timeout": 600,
+        "outputFormat": "json"
+      },
+      "notes": "Does nothing if desk/STOP exists (create that file to pause the desk). The check is inside the command on purpose: in m9m at this pin an IF node does not stop a command node further down from running. It also checks New York time itself (weekday, 09:30-16:00, on the hour or half hour), so it is safe when m9m fires it with the crypto schedule."
+    }
+  ],
+  "connections": {
+    "Every 15 min (crypto, 24/7)": {
+      "main": [
+        [
+          {
+            "node": "Shadow cycle: crypto-momentum",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 30 min (US equity hours)": {
+      "main": [
+        [
+          {
+            "node": "Shadow cycle: equity-trend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York"
+  },
+  "tags": [
+    "shadowdesk",
+    "shadow"
+  ]
+}
