@@ -1,0 +1,37 @@
+# Crypto momentum desk. Runs offline on the bundled SYNTHETIC bars (not real prices).
+# Switch data.source to ccxt for public exchange data (shadow mode, no orders).
+desk:
+  name: crypto-momentum
+  base_currency: USD
+  starting_cash: 10000
+  timeframe: 1d
+  bars_per_year: 365
+symbols:
+  BTC/USDT: {venue: crypto, qty_step: 0.0001, currency: USDT}
+  ETH/USDT: {venue: crypto, qty_step: 0.001, currency: USDT}
+data:
+  source: csv
+  path: ../data/synthetic_crypto_daily.csv
+  # For shadow on real public data:
+  #   source: ccxt
+  #   exchange: binance
+  #   offline_path: ../data/synthetic_crypto_daily.csv
+costs:
+  fee_bps: 10
+  slippage_bps: 5
+strategy:
+  kind: momentum
+  lookback: 20
+  max_weight: 0.4
+  rebalance_band: 0.05
+risk:
+  symbol_allowlist: [BTC/USDT, ETH/USDT]
+  max_position_notional: {default: 5000}
+  max_gross_exposure: 9000   # base currency (USD)
+  max_order_notional: 5000
+  min_order_notional: 10
+  daily_loss_limit: 0.05
+  max_drawdown: 0.25
+  max_orders_per_second: 2
+  trading_hours:
+    crypto: always

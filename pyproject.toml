@@ -1,0 +1,103 @@
+[project]
+name = "shadowdesk"
+version = "0.1.0"
+description = "Trading-desk software for your own account: your agent proposes, a fixed risk gate and a signed mandate decide, along a sim, shadow, paper, live ladder with a hash-chained journal."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Esploro Group", email = "hello@esploro.group" }]
+keywords = ["trading", "paper-trading", "backtest", "risk", "mcp", "claude-code", "codex", "ccxt", "kite-connect", "audit-log"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial :: Investment",
+    "Typing :: Typed",
+]
+dependencies = [
+    "typer>=0.12",
+    "pyyaml>=6.0",
+    "mcp>=2.3,<3",
+    "tzdata>=2024.1; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+# Market data (read-only).
+crypto = ["ccxt>=4.3"]
+kite = ["kiteconnect>=5.0"]
+ibkr = ["ib_async>=1.0"]
+parquet = ["pyarrow>=15"]
+# esploro-group integrations. None of them is on PyPI yet, so they come from
+# git (see [tool.uv.sources]). Every integration also works without its extra,
+# through a documented local fallback; see docs/integrations.md.
+closegate = ["closegate-policy; python_version >= '3.12'"]
+autoxgb = ["autoxgboost; python_version >= '3.12'"]
+eventindex = ["eventindex-client"]
+regulog = ["regulog-core"]
+
+[project.scripts]
+shadowdesk = "shadowdesk.cli:main"
+
+[project.entry-points."shadowdesk.venues"]
+csv = "shadowdesk.data.local:LocalBars"
+parquet = "shadowdesk.data.local:ParquetBars"
+ccxt = "shadowdesk.data.crypto:CcxtMarketData"
+kite = "shadowdesk.data.kite:KiteMarketData"
+ibkr = "shadowdesk.data.ibkr:IbkrMarketData"
+alpaca = "shadowdesk.data.alpaca:AlpacaMarketData"
+
+[project.urls]
+Repository = "https://github.com/esploro-group/shadowdesk"
+Issues = "https://github.com/esploro-group/shadowdesk/issues"
+Changelog = "https://github.com/esploro-group/shadowdesk/blob/main/CHANGELOG.md"
+
+[tool.uv.sources]
+closegate-policy = { git = "https://github.com/esploro-group/closegate", subdirectory = "packages/closegate_policy" }
+autoxgboost = { git = "https://github.com/esploro-group/autoxgb" }
+eventindex-client = { git = "https://github.com/esploro-group/eventindex", subdirectory = "sdk/python" }
+regulog-core = { git = "https://github.com/esploro-group/regulog", subdirectory = "packages/regulog-core" }
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "types-pyyaml>=6.0",
+    "ccxt>=4.3",
+]
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/shadowdesk"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = false
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["ccxt.*", "kiteconnect.*", "pyarrow.*", "closegate_policy.*", "autoxgb.*", "eventindex_client.*", "regulog_core.*", "pysigc.*", "ib_async.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

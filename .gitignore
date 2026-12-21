@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets: never commit keys or tokens
+.shadowdesk.secrets
+*.secrets
+.env
+.env.*
+
+# Local run output (journals, reports, proofs, indexes). Keep your journals:
+# they are your audit record (see docs/regulatory.md, retention).
+runs/
+*.sqlite
+*.sqlite-journal
+.shadowdesk-try/
