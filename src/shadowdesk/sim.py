@@ -25,6 +25,7 @@ from shadowdesk.config import DeskConfig
 from shadowdesk.data.local import LocalBars
 from shadowdesk.gate import BookState, DeskGate
 from shadowdesk.integrations.autoxgb import AutoxgbScorer
+from shadowdesk.integrations.carveout import build_advisor
 from shadowdesk.integrations.eventindex import EventRiskPolicy
 from shadowdesk.journal import Journal
 from shadowdesk.models import Bar, Mode
@@ -108,6 +109,7 @@ def run_sim(
         signoff=build_signoff(cfg),
         proofs=build_proofs(cfg, run_dir),
         citations=citations(cfg),
+        advisor=build_advisor(cfg.raw),
     )
     symbols = sorted(cfg.symbols)
     missing = [s for s in symbols if s not in feed.bars]

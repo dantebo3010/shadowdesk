@@ -45,6 +45,27 @@ KiteAck = Annotated[
 ]
 
 
+def default_config(config: Path | None) -> Path:
+    """The desk config to use when none is given (the MCP server's one-line install)."""
+    import os
+
+    if config is not None:
+        return config
+    env = os.environ.get("SHADOWDESK_CONFIG")
+    if env:
+        return Path(env)
+    local = Path("desk/config.yaml")
+    if local.is_file():
+        return local
+    home = Path(os.environ.get("SHADOWDESK_HOME", Path.home() / ".shadowdesk"))
+    cfg = home / "desk" / "config.yaml"
+    if not cfg.is_file():
+        from shadowdesk.scaffold import init_desk
+
+        init_desk(home)
+    return cfg
+
+
 def _out(obj: object, as_json: bool, text: str) -> None:
     typer.echo(json.dumps(obj, indent=2, default=str) if as_json else text)
 
@@ -339,7 +360,14 @@ def doctor(
 
 @app.command()
 def mcp(
-    config: ConfigArg,
+    config: Annotated[
+        Path | None,
+        typer.Argument(
+            help="Desk config. Default: $SHADOWDESK_CONFIG, then ./desk/config.yaml, then a "
+            "starter desk in ~/.shadowdesk (created on first use, synthetic data)",
+            dir_okay=False,
+        ),
+    ] = None,
     run_dir: Annotated[Path | None, typer.Option(help="Shadow workspace directory")] = None,
     offline: Annotated[bool, typer.Option(help="Serve local bars instead of live data")] = False,
     kite_terms: KiteAck = False,
@@ -353,7 +381,7 @@ def mcp(
     if m not in (Mode.SHADOW, Mode.PAPER):
         typer.echo("the MCP server runs in shadow or paper mode", err=True)
         raise typer.Exit(2)
-    cfg = load_config(config, strategy)
+    cfg = load_config(default_config(config), strategy)
     serve(
         cfg,
         run_dir or cfg.default_run_dir(m.value),
@@ -468,6 +496,42 @@ def kb_new(
         "knowledge", {"event": "write", **item.citation()}, datetime.now(UTC), actor=actor
     )
     typer.echo(f"wrote {item.path} (draft)")
+
+
+@kb_app.command("pin-lexcore")
+def kb_pin_lexcore(
+    config: ConfigArg,
+    provision_id: Annotated[str, typer.Argument(help="Leaf id, e.g. eurlex:32023R1114:art89(1)")],
+    as_person: Annotated[str | None, typer.Option("--as", help="Your id in team.yaml")] = None,
+) -> None:
+    """Pin a lexcore provision (id and SHA-256) as a draft knowledge item."""
+    from shadowdesk.integrations.lexcore import LexcoreError, pin_provision
+    from shadowdesk.journal import Journal
+    from shadowdesk.knowledge import KnowledgeBase
+    from shadowdesk.team import Team
+
+    cfg = load_config(config)
+    actor = Team.load(cfg.team_path()).actor(as_person)
+    try:
+        pin = pin_provision(provision_id)
+    except LexcoreError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    m = pin["meta"]
+    extra = {k: v for k, v in m.items() if k not in ("id", "kind", "title", "artefact")}
+    item = KnowledgeBase(cfg.knowledge_dir()).write(
+        kind="artefact",
+        title=m["title"],
+        body=pin["body"],
+        author=actor,
+        artefact=m["artefact"],
+        item_id=m["id"],
+        extra=extra,
+    )
+    Journal(cfg.desk_journal_path()).append(
+        "knowledge", {"event": "pin-lexcore", **item.citation()}, datetime.now(UTC), actor=actor
+    )
+    typer.echo(f"pinned {provision_id} as {item.id} ({item.path})")
 
 
 def _approve(
@@ -619,6 +683,48 @@ def try_cmd(
         typer.echo(json.dumps(res, indent=2, default=str))
     if not res["ok"]:
         raise typer.Exit(1)
+
+
+@app.command()
+def install(
+    client: Annotated[
+        str | None,
+        typer.Argument(
+            help="claude-code, codex, gemini, cursor, vscode, windsurf, claude-desktop or m9m"
+        ),
+    ] = None,
+    print_only: Annotated[
+        bool, typer.Option("--print", help="Show the change; write nothing")
+    ] = False,
+    list_clients: Annotated[bool, typer.Option("--list", help="Show detected clients")] = False,
+    force: Annotated[bool, typer.Option(help="Replace an existing shadowdesk entry")] = False,
+) -> None:
+    """Add shadowdesk's MCP server to an agent tool's config. Never touches other servers."""
+    from shadowdesk import install as inst
+
+    if list_clients or client is None:
+        for d in inst.detect():
+            mark = "found  " if d["detected"] else "not found"
+            has = " (shadowdesk already added)" if d["has_shadowdesk"] else ""
+            typer.echo(f"{mark} {d['client']:15} {d['config']}{has}")
+        return
+    if client == "m9m":
+        typer.echo(inst.M9M_TEXT.format(one_line=inst.CLIENTS["claude-code"].one_line))
+        return
+    try:
+        res = inst.install(client, write=not print_only, force=force)
+    except inst.InstallError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(2) from exc
+    if print_only:
+        typer.echo(f"# merged into {res['path']} (not written; other entries kept)\n"
+                   f"{res['snippet']}")
+    elif res["written"]:
+        typer.echo(f"added shadowdesk to {res['path']}")
+    else:
+        typer.echo(f"{res['path']} already has a shadowdesk entry; left as is (--force replaces)")
+    typer.echo(f"one-line alternative: {res['one_line']}")
+    typer.echo(f"first prompt to try: {res['first_prompt']}")
 
 
 @app.command("sample-data")

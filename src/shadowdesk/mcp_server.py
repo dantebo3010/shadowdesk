@@ -144,6 +144,19 @@ class DeskService:
         return self._scorer
 
 
+FIRST_PROMPT = (
+    "Run the shadowdesk tour with the run_tour tool, then walk me through the reports in "
+    "plain words: what each of the three strategies did, what the risk gate rejected and "
+    "why (reason codes), what the journal verification means, and what I would need for "
+    "shadow mode on real data. Remind me the data is synthetic and that this is not "
+    "investment advice."
+)
+
+TOUR = ToolAnnotations(
+    read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False
+)
+
+
 def build_server(svc: DeskService) -> MCPServer:
     app = MCPServer(
         "shadowdesk",
@@ -397,6 +410,46 @@ def build_server(svc: DeskService) -> MCPServer:
             "outcomes": [o.to_dict() for o in outcomes],
             "summary": dict(Counter(o.outcome for o in outcomes)),
         }
+
+    @app.tool(title="Run the five-minute tour (offline, synthetic)", annotations=TOUR)
+    def run_tour() -> dict[str, Any]:
+        """Run ``shadowdesk try`` in a new temporary directory: a starter desk, a sim of
+        three strategies (crypto momentum, equity trend, NIFTY put spread), a shadow
+        rehearsal and journal verification. Offline, on SYNTHETIC data; nothing is sent.
+        Returns each strategy's report as Markdown so you can walk the user through it."""
+        import tempfile
+
+        from shadowdesk.trydesk import run_try
+
+        lines: list[str] = []
+        target = Path(tempfile.mkdtemp(prefix="shadowdesk-try-"))
+        res = run_try(target, echo=lines.append)
+        reports = {
+            p.parent.name: p.read_text(encoding="utf-8")
+            for p in sorted((target / "runs").glob("*/report.md"))
+        }
+        return {
+            "ok": res["ok"],
+            "directory": str(target),
+            "transcript": "\n".join(lines),
+            "reports": reports,
+            "synthetic": True,
+        }
+
+    @app.prompt(title="First run: the tour")
+    def first_run() -> str:
+        """Run the offline tour and explain the results."""
+        return FIRST_PROMPT
+
+    @app.prompt(title="Morning brief")
+    def morning_brief() -> str:
+        """Brief the user on the desk before the session."""
+        return (
+            "Use shadowdesk's read tools: desk_info, get_portfolio, get_event_risk and "
+            "get_report. Give a short morning brief: book, limits in force, events today, "
+            "anything the gate rejected yesterday and why. Propose nothing unless asked; any "
+            "proposal goes through propose_orders and the gate decides."
+        )
 
     return app
 

@@ -64,6 +64,7 @@ KINDS = frozenset(
         "note",  # free-form operator note
         "option_fill",  # fills of the legs of an options structure
         "option_event",  # expiry, exercise, assignment, early assignment
+        "compliance",  # an advisory rule check (carveout), never a gate decision
     }
 )
 

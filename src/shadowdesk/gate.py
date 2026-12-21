@@ -108,6 +108,7 @@ class DeskGate:
         run_key: str = "",
         citations: list[dict[str, Any]] | None = None,
         venue_lock: str | None = None,
+        advisor: Any = None,
     ) -> None:
         if mode is Mode.LIVE:
             from shadowdesk.execution.base import LIVE_NOT_AVAILABLE, LiveModeNotAvailable
@@ -127,6 +128,8 @@ class DeskGate:
         # Set when the data venue's terms require orders on the same venue and
         # the execution venue differs: every order is then rejected.
         self.venue_lock = venue_lock
+        # carveout market-abuse check for crypto orders: advisory, journalled only.
+        self.advisor = advisor
         if mode is Mode.PAPER and self.oms.execution is None:
             raise RuntimeError("paper mode needs an execution adapter")
 
@@ -224,6 +227,14 @@ class DeskGate:
                     outcomes,
                 )
                 continue
+            if self.advisor is not None and (spec and spec.venue == "crypto"):
+                adv = self.advisor.check(decided_at=iso(now))
+                self.journal.append(
+                    "compliance",
+                    {"order_ref": ref, "symbol": original.symbol, **adv},
+                    now,
+                    actor="system:carveout",
+                )
             book = state.view(prices, fx)
             adjusted, early, notes = self._event_overlay(order, book, now)
             if early is not None:

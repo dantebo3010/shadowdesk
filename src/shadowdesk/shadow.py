@@ -38,6 +38,7 @@ from shadowdesk.data.base import MarketData
 from shadowdesk.data.local import LocalBars
 from shadowdesk.execution.base import Execution
 from shadowdesk.gate import BookState, DeskGate, OrderOutcome
+from shadowdesk.integrations.carveout import build_advisor
 from shadowdesk.journal import Journal, canonical, read_journal, sha256_text
 from shadowdesk.knowledge import KnowledgeBase, KnowledgeError
 from shadowdesk.models import Bar, Fill, Mode, Proposal, parse_ts
@@ -193,6 +194,7 @@ class ShadowDesk:
             oms=self.oms,
             citations=cites,
             venue_lock=venue_lock(cfg, getattr(feed, "capabilities", None), execution),
+            advisor=build_advisor(cfg.raw),
         )
 
     # -------------------------------------------------------------- helpers

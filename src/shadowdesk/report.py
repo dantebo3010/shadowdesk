@@ -128,6 +128,13 @@ def build_report(run_dir: str | Path, *, day: date | None = None) -> dict[str, A
         "gate_rejections": dict(sorted(rejected.items())),
         "final_book": pf.snapshot(last_prices),
         "kill_switch_events": sum(1 for r in in_day if r.kind == "kill_switch"),
+        "advisory_compliance": dict(
+            sorted(
+                Counter(
+                    str(r.data.get("verdict")) for r in in_day if r.kind == "compliance"
+                ).items()
+            )
+        ),
         "caveats": list(start.data.get("caveats") or CAVEATS),
     }
     if start.data.get("kind") == "options":
@@ -255,6 +262,17 @@ def render_markdown(rep: dict[str, Any]) -> str:
             )
     else:
         lines.append("No open positions.")
+    adv = rep.get("advisory_compliance") or {}
+    if adv:
+        lines += [
+            "",
+            "## Advisory market-abuse checks (carveout)",
+            "",
+            "Advisory only: carveout's rules are drafts and the facts are the desk's own "
+            "assertions. These verdicts did not change any gate decision.",
+            "",
+            ", ".join(f"`{k}` {v}" for k, v in adv.items()),
+        ]
     opt = rep.get("options")
     if opt:
         g = opt.get("greeks_at_end") or {}

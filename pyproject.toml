@@ -41,6 +41,7 @@ closegate = ["closegate-policy; python_version >= '3.12'"]
 autoxgb = ["autoxgboost; python_version >= '3.12'"]
 eventindex = ["eventindex-client"]
 regulog = ["regulog-core"]
+carveout = ["carveout"]
 
 [project.scripts]
 shadowdesk = "shadowdesk.cli:main"
@@ -62,6 +63,7 @@ Changelog = "https://github.com/esploro-group/shadowdesk/blob/main/CHANGELOG.md"
 closegate-policy = { git = "https://github.com/esploro-group/closegate", subdirectory = "packages/closegate_policy" }
 autoxgboost = { git = "https://github.com/esploro-group/autoxgb" }
 eventindex-client = { git = "https://github.com/esploro-group/eventindex", subdirectory = "sdk/python" }
+carveout = { git = "https://github.com/esploro-group/carveout" }
 regulog-core = { git = "https://github.com/esploro-group/regulog", subdirectory = "packages/regulog-core" }
 
 [dependency-groups]
@@ -95,7 +97,7 @@ warn_unused_ignores = false
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["ccxt.*", "kiteconnect.*", "pyarrow.*", "closegate_policy.*", "autoxgb.*", "eventindex_client.*", "regulog_core.*", "pysigc.*", "ib_async.*"]
+module = ["ccxt.*", "kiteconnect.*", "pyarrow.*", "closegate_policy.*", "autoxgb.*", "eventindex_client.*", "regulog_core.*", "pysigc.*", "ib_async.*", "carveout.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

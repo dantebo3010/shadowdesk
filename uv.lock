@@ -413,6 +413,17 @@ wheels = [
 ]
 
 [[package]]
+name = "carveout"
+version = "0.1.0"
+source = { git = "https://github.com/esploro-group/carveout#ddf543cb06877033ce845f3f318189995fdd9807" }
+dependencies = [
+    { name = "mcp" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+    { name = "typer" },
+]
+
+[[package]]
 name = "ccxt"
 version = "4.5.98"
 source = { registry = "https://pypi.org/simple" }
@@ -3403,6 +3414,9 @@ dependencies = [
 autoxgb = [
     { name = "autoxgboost", marker = "python_full_version >= '3.12'" },
 ]
+carveout = [
+    { name = "carveout" },
+]
 closegate = [
     { name = "closegate-policy", marker = "python_full_version >= '3.12'" },
 ]
@@ -3437,6 +3451,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "autoxgboost", marker = "python_full_version >= '3.12' and extra == 'autoxgb'", git = "https://github.com/esploro-group/autoxgb" },
+    { name = "carveout", marker = "extra == 'carveout'", git = "https://github.com/esploro-group/carveout" },
     { name = "ccxt", marker = "extra == 'crypto'", specifier = ">=4.3" },
     { name = "closegate-policy", marker = "python_full_version >= '3.12' and extra == 'closegate'", git = "https://github.com/esploro-group/closegate?subdirectory=packages%2Fclosegate_policy" },
     { name = "eventindex-client", marker = "extra == 'eventindex'", git = "https://github.com/esploro-group/eventindex?subdirectory=sdk%2Fpython" },
@@ -3449,7 +3464,7 @@ requires-dist = [
     { name = "typer", specifier = ">=0.12" },
     { name = "tzdata", marker = "sys_platform == 'win32'", specifier = ">=2024.1" },
 ]
-provides-extras = ["crypto", "kite", "ibkr", "parquet", "closegate", "autoxgb", "eventindex", "regulog"]
+provides-extras = ["crypto", "kite", "ibkr", "parquet", "closegate", "autoxgb", "eventindex", "regulog", "carveout"]
 
 [package.metadata.requires-dev]
 dev = [
