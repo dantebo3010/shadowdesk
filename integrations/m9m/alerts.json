@@ -18,7 +18,7 @@
         "authentication": "none",
         "responseMode": "onReceived"
       },
-      "notes": "Body: {event, desk, run, reason_code, ids, ts}. Keep m9m on 127.0.0.1 or behind your own auth proxy: this path does not check who is calling."
+      "notes": "Body: {event, desk, run, reason_code, ids, ts}. Register this webhook through m9m's REST API (POST /api/v1/webhooks) with an API key; do not rely on auth set on this node. Keep m9m on 127.0.0.1."
     },
     {
       "id": "al-switch",

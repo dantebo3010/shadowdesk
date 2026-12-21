@@ -42,6 +42,7 @@ from shadowdesk.integrations.carveout import build_advisor
 from shadowdesk.journal import Journal, canonical, read_journal, sha256_text
 from shadowdesk.knowledge import KnowledgeBase, KnowledgeError
 from shadowdesk.models import Bar, Fill, Mode, Proposal, parse_ts
+from shadowdesk.notify import Notifier, build_notifier
 from shadowdesk.oms import OrderManager
 from shadowdesk.portfolio import Portfolio, Position
 from shadowdesk.risk import RiskEngine
@@ -163,8 +164,10 @@ class ShadowDesk:
         mode: Mode = Mode.SHADOW,
         execution: Execution | None = None,
         actor: str = "system:shadowdesk",
+        notifier: Notifier | None = None,
     ) -> None:
         self.cfg = cfg
+        self.notifier = notifier if notifier is not None else build_notifier(cfg.raw)
         self.run_dir = run_dir
         self.feed = feed
         self.agent = agent
@@ -307,12 +310,16 @@ class ShadowDesk:
         if self.mode is Mode.PAPER:
             book = BookState(state.portfolio, state.day_start_equity, state.peak_equity)
             self.gate.book_venue_increments(book, now, rates)
-            self.oms.reconcile(
+            res = self.oms.reconcile(
                 state.portfolio.quantities(),
                 now,
                 symbols=sorted(self.cfg.symbols),
                 venue_key=_venue_key(self.cfg),
             )
+            if not res.ok:
+                self._notify(
+                    "reconcile_mismatch", now, "RECONCILE_MISMATCH", sorted(res.position_mismatches)
+                )
         return state, bars, prices, rates, ref
 
     # ------------------------------------------------------------------ API
@@ -355,7 +362,19 @@ class ShadowDesk:
                 now,
                 actor=self.actor,
             )
+            self._notify("kill_switch", now, "KILL_SWITCH_DRAWDOWN")
         return snap
+
+    def _notify(self, event: str, now: datetime, reason: str, ids: list[str] | None = None) -> None:
+        if self.notifier is not None:
+            self.notifier.send(
+                event,
+                desk=self.cfg.name,
+                run=self.run_dir.name,
+                at=now,
+                reason_code=reason,
+                ids=ids,
+            )
 
     def cycle(self, now: datetime | None = None) -> dict[str, Any]:
         """Snapshot, (paper: book fills and reconcile), mark, and decide once."""

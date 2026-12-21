@@ -18,7 +18,7 @@
         "authentication": "none",
         "responseMode": "onReceived"
       },
-      "notes": "Body: {event: 'approval_needed', item_id, what ('review' | 'promote to paper' | ...), config}. m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity."
+      "notes": "Body: {event: 'approval_needed', item_id, what ('review' | 'promote to paper' | ...), config}. m9m never approves: approvals stay in the shadowdesk CLI with segregation of duties, because a webhook has no trustworthy human identity. Register this webhook through m9m's REST API (POST /api/v1/webhooks) with an API key; do not rely on auth set on this node."
     },
     {
       "id": "ap-if",
