@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.util
+import stat
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -65,6 +67,54 @@ def stack_lines(rep: dict[str, Any]) -> list[str]:
     return lines
 
 
+def secrets_file_checks(path: Path) -> list[dict[str, Any]]:
+    checks: list[dict[str, Any]] = []
+    try:
+        result = subprocess.run(
+            ["git", "check-ignore", "-q", "--", str(path)],
+            cwd=path.parent,
+            capture_output=True,
+            check=False,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        checks.append(
+            {"name": "secrets file git-ignored", "ok": True, "detail": "skipped: git unavailable"}
+        )
+    else:
+        if result.returncode == 0:
+            checks.append(
+                {"name": "secrets file git-ignored", "ok": True, "detail": f"{path} is git-ignored"}
+            )
+        elif result.returncode == 1:
+            checks.append(
+                {
+                    "name": "secrets file git-ignored",
+                    "ok": False,
+                    "detail": f"WARNING: {path} is not git-ignored; add it to .gitignore",
+                }
+            )
+        else:
+            checks.append(
+                {
+                    "name": "secrets file git-ignored",
+                    "ok": True,
+                    "detail": "skipped: not inside a git work tree",
+                }
+            )
+    if sys.platform == "win32":
+        checks.append(
+            {"name": "secrets file permissions", "ok": True, "detail": "skipped on Windows"}
+        )
+    else:
+        mode = stat.S_IMODE(path.stat().st_mode)
+        detail = f"{path} mode {mode:04o}"
+        if mode != 0o600:
+            detail += "; chmod 600 it"
+        checks.append({"name": "secrets file permissions", "ok": mode == 0o600, "detail": detail})
+    return checks
+
+
 def run_doctor(
     config: str | Path | None = None,
     *,
@@ -123,7 +173,11 @@ def run_doctor(
             cfg.risk.max_orders_per_second <= 5,
             f"cap {cfg.risk.max_orders_per_second:g} (hard ceiling 5)",
         )
-        src = cfg.data["source"]
+    if config is not None:
+        secrets_path = cfg.resolve(str(cfg.raw.get("secrets_file") or ".shadowdesk.secrets"))
+        if secrets_path.is_file():
+            checks.extend(secrets_file_checks(secrets_path))
+            src = cfg.data["source"]
         if src in ("csv", "parquet"):
             p = cfg.resolve(cfg.data.get("path", ""))
             add("data file", p.is_file(), str(p), "run: shadowdesk sample-data")

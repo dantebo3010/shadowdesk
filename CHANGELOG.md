@@ -12,6 +12,7 @@ you sign decide, and the order manager acts. `shadowdesk live` refuses to start
 and exits with code 4; live mode is planned for v0.2. Not investment advice.
 
 ### Added
+- `shadowdesk doctor` warns when the secrets file is not git-ignored or not mode 0600.
 
 - `shadowdesk setup`: installs sigc, eventindex, autoxgb, carveout, regulog,
   lexcore, closegate, regllm, ccxt, m9m and grite from GitHub at pinned
