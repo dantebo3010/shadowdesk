@@ -79,39 +79,61 @@ def secrets_file_checks(path: Path) -> list[dict[str, Any]]:
         )
     except (OSError, subprocess.SubprocessError):
         checks.append(
-            {"name": "secrets file git-ignored", "ok": True, "detail": "skipped: git unavailable"}
+            {
+                "check": "secrets file git-ignored",
+                "ok": True,
+                "detail": "skipped: git unavailable",
+                "fix": "",
+            }
         )
     else:
         if result.returncode == 0:
             checks.append(
-                {"name": "secrets file git-ignored", "ok": True, "detail": f"{path} is git-ignored"}
+                {
+                    "check": "secrets file git-ignored",
+                    "ok": True,
+                    "detail": f"{path} is git-ignored",
+                    "fix": "",
+                }
             )
         elif result.returncode == 1:
             checks.append(
                 {
-                    "name": "secrets file git-ignored",
+                    "check": "secrets file git-ignored",
                     "ok": False,
-                    "detail": f"WARNING: {path} is not git-ignored; add it to .gitignore",
+                    "detail": f"WARNING: {path} is not git-ignored",
+                    "fix": "add it to .gitignore",
                 }
             )
         else:
             checks.append(
                 {
-                    "name": "secrets file git-ignored",
+                    "check": "secrets file git-ignored",
                     "ok": True,
                     "detail": "skipped: not inside a git work tree",
+                    "fix": "",
                 }
             )
     if sys.platform == "win32":
         checks.append(
-            {"name": "secrets file permissions", "ok": True, "detail": "skipped on Windows"}
+            {
+                "check": "secrets file permissions",
+                "ok": True,
+                "detail": "skipped on Windows",
+                "fix": "",
+            }
         )
     else:
         mode = stat.S_IMODE(path.stat().st_mode)
-        detail = f"{path} mode {mode:04o}"
-        if mode != 0o600:
-            detail += "; chmod 600 it"
-        checks.append({"name": "secrets file permissions", "ok": mode == 0o600, "detail": detail})
+        too_open = bool(mode & 0o077)
+        checks.append(
+            {
+                "check": "secrets file permissions",
+                "ok": not too_open,
+                "detail": f"{path} mode {mode:04o}",
+                "fix": f"chmod 600 {path}" if too_open else "",
+            }
+        )
     return checks
 
 
@@ -173,11 +195,10 @@ def run_doctor(
             cfg.risk.max_orders_per_second <= 5,
             f"cap {cfg.risk.max_orders_per_second:g} (hard ceiling 5)",
         )
-    if config is not None:
-        secrets_path = cfg.resolve(str(cfg.raw.get("secrets_file") or ".shadowdesk.secrets"))
+        src = cfg.data["source"]
+        secrets_path = cfg.resolve(cfg.data.get("secrets_file", ".shadowdesk.secrets"))
         if secrets_path.is_file():
             checks.extend(secrets_file_checks(secrets_path))
-            src = cfg.data["source"]
         if src in ("csv", "parquet"):
             p = cfg.resolve(cfg.data.get("path", ""))
             add("data file", p.is_file(), str(p), "run: shadowdesk sample-data")

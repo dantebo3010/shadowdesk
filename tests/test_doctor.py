@@ -4,7 +4,7 @@ import sys
 import pytest
 
 from shadowdesk import doctor
-from shadowdesk.doctor import secrets_file_checks
+from shadowdesk.doctor import run_doctor, secrets_file_checks
 
 
 def _secrets(tmp_path, mode=0o600):
@@ -62,3 +62,37 @@ def test_skips_mode_check_on_windows(tmp_path, monkeypatch):
     checks = secrets_file_checks(_secrets(tmp_path, 0o644))
     assert checks[1]["ok"] is True
     assert checks[1]["detail"] == "skipped on Windows"
+
+
+def _csv_config(tmp_path):
+    (tmp_path / "us.csv").write_text("date,close\n2026-01-01,1\n", encoding="utf-8")
+    config = tmp_path / "desk.yaml"
+    config.write_text(
+        "desk: {name: t, base_currency: USD, starting_cash: 10000}\n"
+        "symbols: {SPY: {venue: us}}\n"
+        "data: {source: csv, path: us.csv}\n"
+        "risk: {symbol_allowlist: [SPY]}\n"
+        "strategy: {kind: momentum, lookback: 2, max_weight: 0.5, rebalance_band: 0.05}\n",
+        encoding="utf-8",
+    )
+    return config
+
+
+def test_run_doctor_csv_config_without_secrets_file(tmp_path):
+    report = run_doctor(_csv_config(tmp_path))
+    names = [c["check"] for c in report["checks"]]
+    assert "data file" in names
+    assert "secrets file permissions" not in names
+    assert all("fix" in c for c in report["checks"])
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX modes")
+def test_run_doctor_warns_on_0644_secrets_file(tmp_path, monkeypatch):
+    _git(monkeypatch, 1)
+    _secrets(tmp_path, 0o644)
+    report = run_doctor(_csv_config(tmp_path))
+    by_name = {c["check"]: c for c in report["checks"]}
+    assert by_name["secrets file git-ignored"]["ok"] is False
+    assert by_name["secrets file git-ignored"]["fix"] == "add it to .gitignore"
+    assert by_name["secrets file permissions"]["ok"] is False
+    assert by_name["secrets file permissions"]["fix"].startswith("chmod 600 ")
